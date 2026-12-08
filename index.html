@@ -42,11 +42,13 @@
       border-radius: 14px;
       padding: 24px;
       box-shadow: 0 6px 20px rgba(0, 0, 0, 0.05);
+      margin-bottom: 18px;
     }
 
     .login-card {
       width: 100%;
       max-width: 390px;
+      margin-bottom: 0;
     }
 
     .app-layout {
@@ -168,9 +170,20 @@
       background: var(--sidebar-hover);
     }
 
+    button.secondary {
+      background: #eef2f7;
+      color: var(--text-main);
+      border: 1px solid #cbd5e1;
+      padding: 10px 14px;
+      border-radius: 9px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
     .stats-row {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
       gap: 12px;
       margin-bottom: 18px;
     }
@@ -188,7 +201,7 @@
     }
 
     .stat-box .val {
-      font-size: 22px;
+      font-size: 20px;
       font-weight: 700;
       margin-top: 4px;
       color: var(--sidebar-bg);
@@ -226,17 +239,18 @@
       overflow-x: auto;
       border: 1px solid var(--border);
       border-radius: 10px;
+      margin-top: 12px;
     }
 
     table {
       width: 100%;
       border-collapse: collapse;
       font-size: 13.5px;
-      min-width: 780px;
+      min-width: 820px;
     }
 
     th, td {
-      padding: 11px 12px;
+      padding: 10px 12px;
       text-align: right;
       border-bottom: 1px solid var(--border);
     }
@@ -257,6 +271,10 @@
     .badge-ok { background: #dcfce7; color: #166534; }
     .badge-low { background: #fef3c7; color: #92400e; }
     .badge-exp { background: #fee2e2; color: #991b1b; }
+    .badge-ret { background: #e0e7ff; color: #3730a3; }
+
+    .profit-pos { color: #15803d; font-weight: 700; }
+    .profit-neg { color: var(--danger); font-weight: 700; }
 
     .action-btn {
       padding: 5px 9px;
@@ -314,6 +332,19 @@
       font-size: 13px;
     }
 
+    .summary-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 14px;
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      border-radius: 10px;
+      margin-top: 12px;
+    }
+
     .msg {
       margin-top: 12px;
       font-size: 14px;
@@ -339,669 +370,4 @@
 
   <!-- شاشة تسجيل الدخول -->
   <div id="loginView" class="login-wrap">
-    <div class="card login-card">
-      <h2 style="margin: 0 0 6px;">تسجيل الدخول</h2>
-      <p class="muted" style="margin: 0 0 18px; font-size: 14px;">
-        صيدلية زين الخصيب — أبي الخصيب، العوجة
-      </p>
-      <form id="loginForm">
-        <div class="form-grid" style="grid-template-columns: 1fr;">
-          <input type="email" id="loginEmail" placeholder="البريد الإلكتروني" required />
-          <input type="password" id="loginPassword" placeholder="كلمة المرور" required />
-          <button type="submit" id="loginBtn" class="primary">دخول</button>
-        </div>
-      </form>
-      <div id="loginMsg" class="msg" style="color: #b91c1c;"></div>
-    </div>
-  </div>
-
-  <!-- الواجهة الرئيسية بعد تسجيل الدخول -->
-  <div id="appLayout" class="app-layout">
-    <aside class="sidebar">
-      <div class="brand">صيدلية زين الخصيب</div>
-      <div class="sub-brand">نظام الإدارة والصلاحيات</div>
-      <div id="currentUserBadge" class="user-badge">جاري التحميل...</div>
-
-      <button class="nav-btn active" data-section="sec-dashboard" data-perm="view_dashboard">
-        الرئيسية / لوحة القيادة
-      </button>
-      <button class="nav-btn" data-section="sec-inventory" data-perm="view_inventory">
-        الأدوية والمخزون
-      </button>
-      <button class="nav-btn" data-section="sec-sales" data-perm="create_sales">
-        المبيعات والمرتجعات
-      </button>
-      <button class="nav-btn" data-section="sec-accounts" data-perm="view_accounts">
-        الحسابات والسندات
-      </button>
-      <button class="nav-btn" data-section="sec-users" data-perm="manage_users">
-        الموظفون والصلاحيات
-      </button>
-
-      <button id="logoutBtn" class="logout-btn">تسجيل الخروج</button>
-    </aside>
-
-    <main class="content">
-      <!-- لوحة القيادة -->
-      <section id="sec-dashboard" class="section active card">
-        <h2 style="margin-top: 0;">لوحة القيادة</h2>
-        <p class="muted">مرحباً بك في نظام إدارة صيدلية زين الخصيب. اختر قسماً من القائمة الجانبية للبدء.</p>
-      </section>
-
-      <!-- قسم الأدوية والمخزون -->
-      <section id="sec-inventory" class="section card">
-        <h2 style="margin-top: 0;">الأدوية والمخزون</h2>
-
-        <div class="stats-row">
-          <div class="stat-box">
-            <div class="label">إجمالي الأصناف المسجلة</div>
-            <div class="val" id="statTotalItems">0</div>
-          </div>
-          <div class="stat-box">
-            <div class="label">أصناف منخفضة الرصيد</div>
-            <div class="val" id="statLowStock" style="color: var(--warning);">0</div>
-          </div>
-          <div class="stat-box">
-            <div class="label">قريبة الانتهاء / منتهية</div>
-            <div class="val" id="statExpiring" style="color: var(--danger);">0</div>
-          </div>
-        </div>
-
-        <!-- نموذج إضافة دواء (يظهر فقط لمن لديه edit_inventory) -->
-        <div id="addDrugContainer" style="border-top: 1px solid var(--border); padding-top: 16px;">
-          <h3 style="margin-top: 0;">إضافة صنف دوائي جديد</h3>
-          <form id="addDrugForm">
-            <div class="form-grid">
-              <input type="text" id="drugTradeName" placeholder="الاسم التجاري (مثال: Panadol Extra)" required />
-              <input type="text" id="drugGenericName" placeholder="المادة الفعالة (مثال: Paracetamol)" />
-              <input type="text" id="drugBarcode" placeholder="الباركود (اختياري)" />
-              <select id="drugForm">
-                <option value="أقراص / كبسولات">أقراص / كبسولات</option>
-                <option value="شراب / معلق">شراب / معلق</option>
-                <option value="حقن / أمبول">حقن / أمبول</option>
-                <option value="مرهم / كريم">مرهم / كريم</option>
-                <option value="قطرة / بخاخ">قطرة / بخاخ</option>
-                <option value="مستلزمات / عناية">مستلزمات / عناية</option>
-              </select>
-              <input type="text" id="drugCompany" placeholder="الشركة المصنعة" />
-              <input type="number" id="drugCostPrice" placeholder="سعر الشراء (د.ع)" min="0" step="250" required />
-              <input type="number" id="drugSellPrice" placeholder="سعر البيع (د.ع)" min="0" step="250" required />
-              <input type="number" id="drugQty" placeholder="الكمية الحالية (باكيت/علبة)" min="0" required />
-              <input type="number" id="drugMinQty" placeholder="حد التنبيه الأدنى" min="0" value="5" required />
-              <input type="date" id="drugExpiry" title="تاريخ انتهاء الصلاحية" required />
-            </div>
-            <button type="submit" class="primary">حفظ الصنف في المخزون</button>
-          </form>
-          <div id="invMsg" class="msg"></div>
-        </div>
-
-        <!-- شريط البحث والتصفية -->
-        <div class="toolbar">
-          <input type="text" id="invSearch" placeholder="ابحث بالاسم التجاري، المادة الفعالة، الشركة، أو الباركود..." />
-          <button type="button" class="filter-btn active" data-filter="all">الكل</button>
-          <button type="button" class="filter-btn" data-filter="low">نواقص الرصيد</button>
-          <button type="button" class="filter-btn" data-filter="expiring">قريب الانتهاء (90 يوم)</button>
-        </div>
-
-        <!-- جدول المخزون -->
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>الاسم التجاري</th>
-                <th>المادة الفعالة</th>
-                <th>الشكل / الشركة</th>
-                <th>الشراء</th>
-                <th>البيع</th>
-                <th>الكمية</th>
-                <th>الصلاحية</th>
-                <th>الحالة</th>
-                <th id="invActionsHeader">إجراءات</th>
-              </tr>
-            </thead>
-            <tbody id="inventoryTableBody">
-              <tr><td colspan="9" class="muted">جاري تحميل الأصناف...</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <!-- المبيعات والمرتجعات -->
-      <section id="sec-sales" class="section card">
-        <h2 style="margin-top: 0;">المبيعات والمرتجعات</h2>
-        <p class="muted">تسجيل فواتير البيع والمرتجعات وإصدار الإيصالات.</p>
-      </section>
-
-      <!-- الحسابات والسندات -->
-      <section id="sec-accounts" class="section card">
-        <h2 style="margin-top: 0;">الحسابات والسندات</h2>
-        <p class="muted">متابعة الحسابات، سندات القبض والصرف، والاستعلامات المالية.</p>
-      </section>
-
-      <!-- الموظفون والصلاحيات -->
-      <section id="sec-users" class="section card">
-        <h2 style="margin-top: 0;">إنشاء حساب موظف وتحديد الصلاحيات</h2>
-        <form id="createStaffForm">
-          <div class="form-grid">
-            <input type="text" id="staffName" placeholder="اسم الموظف" required />
-            <input type="email" id="staffEmail" placeholder="البريد الإلكتروني للموظف" required />
-            <input type="password" id="staffPassword" placeholder="كلمة المرور (6 أحرف فأكثر)" minlength="6" required />
-            <select id="staffRole">
-              <option value="pharmacist">صيدلي</option>
-              <option value="cashier">مبيعات / كاشير</option>
-              <option value="accountant">محاسب</option>
-            </select>
-          </div>
-
-          <div class="perms-box">
-            <label><input type="checkbox" name="perm" value="view_dashboard" checked /> الرئيسية</label>
-            <label><input type="checkbox" name="perm" value="view_inventory" checked /> عرض المخزون</label>
-            <label><input type="checkbox" name="perm" value="edit_inventory" /> تعديل المخزون</label>
-            <label><input type="checkbox" name="perm" value="create_sales" checked /> المبيعات</label>
-            <label><input type="checkbox" name="perm" value="process_returns" /> المرتجعات</label>
-            <label><input type="checkbox" name="perm" value="view_accounts" /> عرض الحسابات</label>
-            <label><input type="checkbox" name="perm" value="manage_vouchers" /> إدارة السندات</label>
-          </div>
-
-          <button type="submit" class="primary">إنشاء حساب الموظف</button>
-        </form>
-
-        <div id="staffMsg" class="msg"></div>
-        <h3 style="margin-top: 24px;">قائمة الموظفين والحسابات</h3>
-        <div id="staffList"></div>
-      </section>
-    </main>
-  </div>
-
-  <script type="module">
-    import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-    import {
-      getAuth,
-      signInWithEmailAndPassword,
-      createUserWithEmailAndPassword,
-      signOut,
-      onAuthStateChanged
-    } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-    import {
-      getFirestore,
-      doc,
-      getDoc,
-      setDoc,
-      addDoc,
-      updateDoc,
-      deleteDoc,
-      collection,
-      getDocs,
-      query,
-      orderBy,
-      serverTimestamp
-    } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-
-    const firebaseConfig = {
-      apiKey: "AIzaSyCwzx6xjsYJARjMriX90RNI0190ltHy_eo",
-      authDomain: "pharmacy-system-76e9b.firebaseapp.com",
-      projectId: "pharmacy-system-76e9b",
-      storageBucket: "pharmacy-system-76e9b.firebasestorage.app",
-      messagingSenderId: "968888709932",
-      appId: "1:968888709932:web:caa0501f090d62f0cd3289"
-    };
-
-    const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
-    const db = getFirestore(app);
-
-    const ROLE_PRESETS = {
-      admin: [
-        "view_dashboard",
-        "view_inventory",
-        "edit_inventory",
-        "create_sales",
-        "process_returns",
-        "view_accounts",
-        "manage_vouchers",
-        "manage_users"
-      ],
-      pharmacist: [
-        "view_dashboard",
-        "view_inventory",
-        "edit_inventory",
-        "create_sales",
-        "process_returns"
-      ],
-      cashier: [
-        "view_dashboard",
-        "view_inventory",
-        "create_sales",
-        "process_returns"
-      ],
-      accountant: [
-        "view_dashboard",
-        "view_inventory",
-        "view_accounts",
-        "manage_vouchers"
-      ]
-    };
-
-    const loginView = document.getElementById("loginView");
-    const appLayout = document.getElementById("appLayout");
-    const loginForm = document.getElementById("loginForm");
-    const loginBtn = document.getElementById("loginBtn");
-    const loginMsg = document.getElementById("loginMsg");
-    const logoutBtn = document.getElementById("logoutBtn");
-    const currentUserBadge = document.getElementById("currentUserBadge");
-
-    // عناصر الموظفين
-    const createStaffForm = document.getElementById("createStaffForm");
-    const staffRoleSelect = document.getElementById("staffRole");
-    const staffMsg = document.getElementById("staffMsg");
-    const staffList = document.getElementById("staffList");
-
-    // عناصر المخزون
-    const addDrugContainer = document.getElementById("addDrugContainer");
-    const addDrugForm = document.getElementById("addDrugForm");
-    const invMsg = document.getElementById("invMsg");
-    const invSearch = document.getElementById("invSearch");
-    const inventoryTableBody = document.getElementById("inventoryTableBody");
-    const invActionsHeader = document.getElementById("invActionsHeader");
-
-    let currentUser = null;
-    let inventoryCache = [];
-    let currentInvFilter = "all";
-
-    function hasPermission(userProfile, permissionKey) {
-      if (!userProfile || !userProfile.active) return false;
-      if (userProfile.role === "admin") return true;
-      return Array.isArray(userProfile.permissions) && userProfile.permissions.includes(permissionKey);
-    }
-
-    function applyPermissionsToUI(userProfile) {
-      const roleMap = {
-        admin: "مدير النظام",
-        pharmacist: "صيدلي",
-        cashier: "مبيعات / كاشير",
-        accountant: "محاسب"
-      };
-      const roleLabel = roleMap[userProfile.role] || userProfile.role;
-      currentUserBadge.textContent = `${userProfile.name || userProfile.email} — ${roleLabel}`;
-
-      document.querySelectorAll(".nav-btn").forEach((btn) => {
-        const needed = btn.dataset.perm;
-        btn.hidden = !hasPermission(userProfile, needed);
-      });
-
-      const canEditInv = hasPermission(userProfile, "edit_inventory");
-      addDrugContainer.style.display = canEditInv ? "block" : "none";
-      invActionsHeader.style.display = canEditInv ? "" : "none";
-    }
-
-    function openSection(sectionId, permKey) {
-      if (!hasPermission(currentUser, permKey)) return;
-      document.querySelectorAll(".nav-btn").forEach((btn) => {
-        btn.classList.toggle("active", btn.dataset.section === sectionId);
-      });
-      document.querySelectorAll(".section").forEach((sec) => {
-        sec.classList.toggle("active", sec.id === sectionId);
-      });
-
-      if (sectionId === "sec-users") renderStaffList();
-      if (sectionId === "sec-inventory") loadInventory();
-    }
-
-    function syncCheckboxesWithRole(role) {
-      const preset = ROLE_PRESETS[role] || [];
-      document.querySelectorAll('input[name="perm"]').forEach((box) => {
-        box.checked = preset.includes(box.value);
-      });
-    }
-
-    staffRoleSelect.addEventListener("change", (e) => {
-      syncCheckboxesWithRole(e.target.value);
-    });
-    syncCheckboxesWithRole(staffRoleSelect.value);
-
-    document.querySelectorAll(".nav-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        openSection(btn.dataset.section, btn.dataset.perm);
-      });
-    });
-
-    // --- تسجيل الدخول والخروج ---
-    loginForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      loginMsg.textContent = "";
-      loginBtn.disabled = true;
-      loginBtn.textContent = "جاري التحقق...";
-
-      const email = document.getElementById("loginEmail").value.trim();
-      const password = document.getElementById("loginPassword").value;
-
-      try {
-        const cred = await signInWithEmailAndPassword(auth, email, password);
-        const snap = await getDoc(doc(db, "users", cred.user.uid));
-
-        if (!snap.exists()) {
-          await signOut(auth);
-          loginMsg.textContent = "تم تسجيل الدخول لكن لا يوجد ملف مستخدم في مجموعة users بمعرف UID مطابق.";
-          return;
-        }
-
-        const data = snap.data();
-        if (!data.active) {
-          await signOut(auth);
-          loginMsg.textContent = "هذا الحساب موقوف حالياً.";
-        }
-      } catch (err) {
-        loginMsg.textContent = err.message || "فشل تسجيل الدخول. تحقق من البريد وكلمة المرور.";
-      } finally {
-        loginBtn.disabled = false;
-        loginBtn.textContent = "دخول";
-      }
-    });
-
-    logoutBtn.addEventListener("click", async () => {
-      await signOut(auth);
-    });
-
-    // --- منطق قسم الأدوية والمخزون ---
-    function isExpiringSoon(expiryStr) {
-      if (!expiryStr) return false;
-      const exp = new Date(expiryStr);
-      const now = new Date();
-      const diffDays = (exp - now) / (1000 * 60 * 60 * 24);
-      return diffDays <= 90;
-    }
-
-    function updateInventoryStats(items) {
-      document.getElementById("statTotalItems").textContent = items.length;
-      const lowCount = items.filter((d) => Number(d.qty) <= Number(d.minQty || 5)).length;
-      const expCount = items.filter((d) => isExpiringSoon(d.expiry)).length;
-      document.getElementById("statLowStock").textContent = lowCount;
-      document.getElementById("statExpiring").textContent = expCount;
-    }
-
-    function renderInventoryTable() {
-      const term = invSearch.value.trim().toLowerCase();
-      const canEdit = hasPermission(currentUser, "edit_inventory");
-
-      const filtered = inventoryCache.filter((item) => {
-        const matchesSearch =
-          !term ||
-          (item.tradeName || "").toLowerCase().includes(term) ||
-          (item.genericName || "").toLowerCase().includes(term) ||
-          (item.company || "").toLowerCase().includes(term) ||
-          (item.barcode || "").toLowerCase().includes(term);
-
-        if (!matchesSearch) return false;
-        if (currentInvFilter === "low") return Number(item.qty) <= Number(item.minQty || 5);
-        if (currentInvFilter === "expiring") return isExpiringSoon(item.expiry);
-        return true;
-      });
-
-      if (filtered.length === 0) {
-        inventoryTableBody.innerHTML = `<tr><td colspan="9" class="muted">لا توجد أصناف مطابقة للعرض.</td></tr>`;
-        return;
-      }
-
-      inventoryTableBody.innerHTML = "";
-      filtered.forEach((item) => {
-        const isLow = Number(item.qty) <= Number(item.minQty || 5);
-        const isExp = isExpiringSoon(item.expiry);
-
-        let badgeHtml = `<span class="badge badge-ok">متوفر</span>`;
-        if (isExp) badgeHtml = `<span class="badge badge-exp">قريب/منتهي الصلاحية</span>`;
-        else if (isLow) badgeHtml = `<span class="badge badge-low">رصيد منخفض</span>`;
-
-        const tr = document.createElement("tr");
-        tr.innerHTML = `
-          <td><strong>${item.tradeName || "-"}</strong><br><small class="muted">${item.barcode || ""}</small></td>
-          <td>${item.genericName || "-"}</td>
-          <td>${item.form || "-"}<br><small class="muted">${item.company || ""}</small></td>
-          <td>${Number(item.costPrice || 0).toLocaleString()}</td>
-          <td><strong>${Number(item.sellPrice || 0).toLocaleString()}</strong></td>
-          <td><strong>${item.qty ?? 0}</strong></td>
-          <td>${item.expiry || "-"}</td>
-          <td>${badgeHtml}</td>
-          ${canEdit ? `
-            <td>
-              <button type="button" class="action-btn btn-edit-qty">تعديل الكمية</button>
-              <button type="button" class="action-btn danger btn-del-drug">حذف</button>
-            </td>
-          ` : ""}
-        `;
-
-        if (canEdit) {
-          tr.querySelector(".btn-edit-qty").addEventListener("click", async () => {
-            const newQtyStr = prompt(`أدخل الكمية الجديدة لـ (${item.tradeName}):`, item.qty);
-            if (newQtyStr === null) return;
-            const newQty = Number(newQtyStr);
-            if (Number.isNaN(newQty) || newQty < 0) {
-              alert("يرجى إدخال رقم صحيح أكبر من أو يساوي صفر.");
-              return;
-            }
-            await updateDoc(doc(db, "inventory", item.id), {
-              qty: newQty,
-              updatedAt: serverTimestamp(),
-              updatedBy: currentUser.uid
-            });
-            loadInventory();
-          });
-
-          tr.querySelector(".btn-del-drug").addEventListener("click", async () => {
-            if (!confirm(`هل أنت متأكد من حذف الصنف "${item.tradeName}" من المخزون؟`)) return;
-            await deleteDoc(doc(db, "inventory", item.id));
-            loadInventory();
-          });
-        }
-
-        inventoryTableBody.appendChild(tr);
-      });
-    }
-
-    async function loadInventory() {
-      if (!hasPermission(currentUser, "view_inventory")) return;
-      inventoryTableBody.innerHTML = `<tr><td colspan="9" class="muted">جاري تحميل الأصناف...</td></tr>`;
-
-      try {
-        const q = query(collection(db, "inventory"), orderBy("tradeName"));
-        const snap = await getDocs(q);
-        inventoryCache = [];
-        snap.forEach((d) => inventoryCache.push({ id: d.id, ...d.data() }));
-        updateInventoryStats(inventoryCache);
-        renderInventoryTable();
-      } catch (err) {
-        inventoryTableBody.innerHTML = `<tr><td colspan="9" style="color:var(--danger);">تعذر تحميل المخزون: ${err.message || ""}</td></tr>`;
-      }
-    }
-
-    addDrugForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      if (!hasPermission(currentUser, "edit_inventory")) {
-        invMsg.style.color = "var(--danger)";
-        invMsg.textContent = "ليست لديك صلاحية إضافة أو تعديل المخزون.";
-        return;
-      }
-
-      invMsg.style.color = "#15803d";
-      invMsg.textContent = "جاري حفظ الصنف...";
-
-      const payload = {
-        tradeName: document.getElementById("drugTradeName").value.trim(),
-        genericName: document.getElementById("drugGenericName").value.trim(),
-        barcode: document.getElementById("drugBarcode").value.trim(),
-        form: document.getElementById("drugForm").value,
-        company: document.getElementById("drugCompany").value.trim(),
-        costPrice: Number(document.getElementById("drugCostPrice").value),
-        sellPrice: Number(document.getElementById("drugSellPrice").value),
-        qty: Number(document.getElementById("drugQty").value),
-        minQty: Number(document.getElementById("drugMinQty").value),
-        expiry: document.getElementById("drugExpiry").value,
-        createdAt: serverTimestamp(),
-        createdBy: currentUser.uid
-      };
-
-      try {
-        await addDoc(collection(db, "inventory"), payload);
-        invMsg.style.color = "#15803d";
-        invMsg.textContent = `تمت إضافة "${payload.tradeName}" إلى المخزون بنجاح.`;
-        addDrugForm.reset();
-        document.getElementById("drugMinQty").value = 5;
-        loadInventory();
-      } catch (err) {
-        invMsg.style.color = "var(--danger)";
-        invMsg.textContent = "فشل حفظ الصنف: " + (err.message || "");
-      }
-    });
-
-    invSearch.addEventListener("input", renderInventoryTable);
-
-    document.querySelectorAll(".filter-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".filter-btn").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        currentInvFilter = btn.dataset.filter;
-        renderInventoryTable();
-      });
-    });
-
-    // --- منطق قسم الموظفين ---
-    async function renderStaffList() {
-      if (!hasPermission(currentUser, "manage_users")) return;
-      staffList.innerHTML = "جاري تحميل قائمة الحسابات...";
-
-      try {
-        const snap = await getDocs(collection(db, "users"));
-        staffList.innerHTML = "";
-
-        snap.forEach((docSnap) => {
-          const u = { id: docSnap.id, ...docSnap.data() };
-          const row = document.createElement("div");
-          row.className = "staff-item";
-          row.innerHTML = `
-            <div>
-              <strong>${u.name || "بدون اسم"}</strong> — <span>${u.email || ""}</span><br/>
-              <small class="muted">
-                الدور: ${u.role || "-"} | الحالة: ${u.active ? "نشط" : "موقوف"} |
-                الصلاحيات: ${(u.permissions || []).join(", ")}
-              </small>
-            </div>
-            <button type="button" class="toggle-btn">
-              ${u.active ? "إيقاف الحساب" : "تفعيل الحساب"}
-            </button>
-          `;
-
-          row.querySelector(".toggle-btn").addEventListener("click", async () => {
-            await updateDoc(doc(db, "users", u.id), {
-              active: !u.active,
-              updatedAt: serverTimestamp()
-            });
-            renderStaffList();
-          });
-
-          staffList.appendChild(row);
-        });
-      } catch (err) {
-        staffList.textContent = "تعذر جلب المستخدمين: " + (err.message || "");
-      }
-    }
-
-    createStaffForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      if (!hasPermission(currentUser, "manage_users")) {
-        staffMsg.style.color = "#b91c1c";
-        staffMsg.textContent = "هذه الصلاحية مخصصة للمدير فقط.";
-        return;
-      }
-
-      const name = document.getElementById("staffName").value.trim();
-      const email = document.getElementById("staffEmail").value.trim().toLowerCase();
-      const password = document.getElementById("staffPassword").value;
-      const role = staffRoleSelect.value;
-      const permissions = [...document.querySelectorAll('input[name="perm"]:checked')].map((cb) => cb.value);
-
-      staffMsg.style.color = "#15803d";
-      staffMsg.textContent = "جاري إنشاء الحساب...";
-
-      const secondaryApp = initializeApp(app.options, `Secondary-${Date.now()}`);
-      const secondaryAuth = getAuth(secondaryApp);
-
-      try {
-        const cred = await createUserWithEmailAndPassword(secondaryAuth, email, password);
-        await setDoc(doc(db, "users", cred.user.uid), {
-          name,
-          email,
-          role,
-          active: true,
-          permissions,
-          createdBy: currentUser.uid,
-          createdAt: serverTimestamp()
-        });
-        await signOut(secondaryAuth);
-
-        staffMsg.style.color = "#15803d";
-        staffMsg.textContent = "تم إنشاء حساب الموظف وحفظ صلاحياته بنجاح.";
-        createStaffForm.reset();
-        syncCheckboxesWithRole(staffRoleSelect.value);
-        renderStaffList();
-      } catch (err) {
-        staffMsg.style.color = "#b91c1c";
-        staffMsg.textContent = err.message || "حدث خطأ أثناء إنشاء الحساب.";
-      } finally {
-        await deleteApp(secondaryApp);
-      }
-    });
-
-    // --- مراقب حالة الدخول ---
-    onAuthStateChanged(auth, async (firebaseUser) => {
-      if (!firebaseUser) {
-        currentUser = null;
-        appLayout.classList.remove("active");
-        loginView.style.display = "grid";
-        return;
-      }
-
-      try {
-        const snap = await getDoc(doc(db, "users", firebaseUser.uid));
-        if (!snap.exists()) {
-          currentUser = null;
-          appLayout.classList.remove("active");
-          loginView.style.display = "grid";
-          loginMsg.textContent = "الحساب مسجل في Authentication ولكن مستند الصلاحيات غير موجود في Firestore.";
-          return;
-        }
-
-        const data = snap.data();
-        if (!data.active) {
-          currentUser = null;
-          appLayout.classList.remove("active");
-          loginView.style.display = "grid";
-          loginMsg.textContent = "هذا الحساب موقوف حالياً.";
-          return;
-        }
-
-        currentUser = {
-          uid: firebaseUser.uid,
-          name: data.name || "",
-          email: data.email || firebaseUser.email || "",
-          role: data.role || "cashier",
-          active: Boolean(data.active),
-          permissions: Array.isArray(data.permissions) ? data.permissions : []
-        };
-
-        loginView.style.display = "none";
-        appLayout.classList.add("active");
-        applyPermissionsToUI(currentUser);
-
-        const firstAllowed = [...document.querySelectorAll(".nav-btn")].find((btn) => !btn.hidden);
-        if (firstAllowed) {
-          openSection(firstAllowed.dataset.section, firstAllowed.dataset.perm);
-        }
-      } catch (err) {
-        currentUser = null;
-        appLayout.classList.remove("active");
-        loginView.style.display = "grid";
-        loginMsg.textContent = err.message || "تعذر قراءة بيانات الصلاحيات من قاعدة البيانات.";
-      }
-    });
-  </script>
-</body>
-</html>
+    <div class="card login-card
