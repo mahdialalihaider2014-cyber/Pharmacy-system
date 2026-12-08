@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>نظام إدارة صيدلية زين الخصيب</title>
+  <style>
+    :root {
+      --bg-main: #f4f7f5;
+      --sidebar-bg: #123524;
+      --sidebar-hover: #1d4d36;
+      --accent: #22c55e;
+      --card-bg: #ffffff;
+      --text-main: #111827;
+      --border: #e5e7eb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg-main);
+      color: var(--text-main);
+    }
+    .login-wrap {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+    }
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.05);
+    }
+    .login-card { width: 100%; max-width: 380px; }
+    .app-layout { display: none; min-height: 100vh; }
+    .app-layout.active { display: flex; }
+    .sidebar {
+      width: 260px;
+      background: var(--sidebar-bg);
+      color: #fff;
+      padding: 20px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .brand { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+    .user-badge {
+      font-size: 13px;
+      color: #bbf7d0;
+      background: rgba(255,255,255,0.08);
+      padding: 8px 10px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+    }
+    .nav-btn {
+      width: 100%;
+      text-align: right;
+      background: transparent;
+      color: #fff;
+      border: 0;
+      padding: 11px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 15px;
+    }
+    .nav-btn:hover, .nav-btn.active { background: var(--sidebar-hover); }
+    .nav-btn[hidden] { display: none; }
+    .logout-btn {
+      margin-top: auto;
+      background: #991b1b;
+      color: #fff;
+      border: 0;
+      padding: 10px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .content { flex: 1; padding: 24px; }
+    .section { display: none; }
+    .section.active { display: block; }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    input, select, button.primary {
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid #d1d5db;
+      font-size: 14px;
+    }
+    button.primary {
+      background: var(--sidebar-bg);
+      color: #fff;
+      border: 0;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .perms-box { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }
+    .staff-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-top: 8px;
+      background: #fafafa;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .msg { margin-top: 10px; font-size: 14px; }
+    @media (max-width: 768px) {
+      .app-layout.active { flex-direction: column; }
+      .sidebar { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- شاشة تسجيل الدخول -->
+  <div id="loginView" class="login-wrap">
+    <div class="card login-card">
+      <h2 style="margin-top:0">تسجيل الدخول</h2>
+      <p style="color:#4b5563;font-size:14px">صيدلية زين الخصيب — نظام الإدارة</p>
+      <form id="loginForm">
+        <div class="form-grid" style="grid-template-columns:1fr">
+          <input type="email" id="loginEmail" placeholder="البريد الإلكتروني" required />
+          <input type="password" id="loginPassword" placeholder="كلمة المرور" required />
+          <button type="submit" class="primary">دخول</button>
+        </div>
+      </form>
+      <div id="loginMsg" class="msg" style="color:#b91c1c"></div>
+    </div>
+  </div>
+
+  <!-- الواجهة الرئيسية بعد الدخول -->
+  <div id="appLayout" class="app-layout">
+    <aside class="sidebar">
+      <div class="brand">صيدلية زين الخصيب</div>
+      <div id="currentUserBadge" class="user-badge">جاري التحميل...</div>
+
+      <button class="nav-btn active" data-section="sec-dashboard" data-perm="view_dashboard">الرئيسية</button>
+      <button class="nav-btn" data-section="sec-inventory" data-perm="view_inventory">الأدوية والمخزون</button>
+      <button class="nav-btn" data-section="sec-sales" data-perm="create_sales">المبيعات والمرتجعات</button>
+      <button class="nav-btn" data-section="sec-accounts" data-perm="view_accounts">الحسابات والسندات</button>
+      <button class="nav-btn" data-section="sec-users" data-perm="manage_users">الموظفون والصلاحيات</button>
+
+      <button id="logoutBtn" class="logout-btn">تسجيل الخروج</button>
+    </aside>
+
+    <main class="content">
+      <section id="sec-dashboard" class="section active card">
+        <h2>لوحة القيادة</h2>
+        <p>مرحباً بك في نظام إدارة الصيدلية. اختر قسماً من القائمة الجانبية للبدء.</p>
+      </section>
+
+      <section id="sec-inventory" class="section card">
+        <h2>الأدوية والمخزون</h2>
+        <p>إدارة الأصناف الدوائية، الكميات، تواريخ الصلاحية، والجرد.</p>
+      </section>
+
+      <section id="sec-sales" class="section card">
+        <h2>المبيعات والمرتجعات</h2>
+        <p>تسجيل فواتير البيع والمرتجعات وإصدار الإيصالات.</p>
+      </section>
+
+      <section id="sec-accounts" class="section card">
+        <h2>الحسابات والسندات</h2>
+        <p>متابعة الحسابات، سندات القبض والصرف، والاستعلامات المالية.</p>
+      </section>
+
+      <section id="sec-users" class="section card">
+        <h2>إنشاء حساب موظف وتحديد الصلاحيات</h2>
+        <form id="createStaffForm">
+          <div class="form-grid">
+            <input type="text" id="staffName" placeholder="اسم الموظف" required />
+            <input type="email" id="staffEmail" placeholder="البريد الإلكتروني للموظف" required />
+            <input type="password" id="staffPassword" placeholder="كلمة المرور (6 أحرف فأكثر)" minlength="6" required />
+            <select id="staffRole">
+              <option value="pharmacist">صيدلي</option>
+              <option value="cashier">مبيعات / كاشير</option>
+              <option value="accountant">محاسب</option>
+            </select>
+          </div>
+
+          <div class="perms-box">
+            <label><input type="checkbox" name="perm" value="view_dashboard" checked /> الرئيسية</label>
+            <label><input type="checkbox" name="perm" value="view_inventory" checked /> عرض المخزون</label>
+            <label><input type="checkbox" name="perm" value="edit_inventory" /> تعديل المخزون</label>
+            <label><input type="checkbox" name="perm" value="create_sales" checked /> المبيعات</label>
+            <label><input type="checkbox" name="perm" value="process_returns" /> المرتجعات</label>
+            <label><input type="checkbox" name="perm" value="view_accounts" /> عرض الحسابات</label>
+            <label><input type="checkbox" name="perm" value="manage_vouchers" /> إدارة السندات</label>
+          </div>
+
+          <button type="submit" class="primary">إنشاء حساب الموظف</button>
+        </form>
+
+        <div id="staffMsg" class="msg"></div>
+        <h3 style="margin-top:24px">قائمة الموظفين والحسابات</h3>
+        <div id="staffList"></div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module">
+    import {
+      loginStaff,
+      logoutStaff,
+      observeAuthSession,
+      applySidebarPermissions,
+      hasPermission,
+      ROLE_PRESETS
+    } from "./js/auth.js";
+    import {
+      createStaffAccount,
+      listStaffAccounts,
+      updateStaffPermissions
+    } from "./js/users-admin.js";
+
+    const loginView = document.getElementById("loginView");
+    const appLayout = document.getElementById("appLayout");
+    const loginForm = document.getElementById("loginForm");
+    const loginMsg = document.getElementById("loginMsg");
+    const logoutBtn = document.getElementById("logoutBtn");
+    const createStaffForm = document.getElementById("createStaffForm");
+    const staffRoleSelect = document.getElementById("staffRole");
+    const staffMsg = document.getElementById("staffMsg");
+    const staffList = document.getElementById("staffList");
+
+    let currentUser = null;
+
+    function syncCheckboxesWithRole(role) {
+      const preset = ROLE_PRESETS[role] || [];
+      document.querySelectorAll('input[name="perm"]').forEach((box) => {
+        box.checked = preset.includes(box.value);
+      });
+    }
+
+    staffRoleSelect.addEventListener("change", (e) => {
+      syncCheckboxesWithRole(e.target.value);
+    });
+    syncCheckboxesWithRole(staffRoleSelect.value);
+
+    function openSection(sectionId, permKey) {
+      if (!hasPermission(currentUser, permKey)) return;
+      document.querySelectorAll(".nav-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.section === sectionId);
+      });
+      document.querySelectorAll(".section").forEach((sec) => {
+        sec.classList.toggle("active", sec.id === sectionId);
+      });
+    }
+
+    document.querySelectorAll(".nav-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        openSection(btn.dataset.section, btn.dataset.perm);
+        if (btn.dataset.section === "sec-users") {
+          renderStaffList();
+        }
+      });
+    });
+
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      loginMsg.textContent = "";
+      try {
+        await loginStaff(
+          document.getElementById("loginEmail").value,
+          document.getElementById("loginPassword").value
+        );
+      } catch (err) {
+        loginMsg.textContent = err.message || "تعذر تسجيل الدخول.";
+      }
+    });
+
+    logoutBtn.addEventListener("click", async () => {
+      await logoutStaff();
+    });
+
+    async function renderStaffList() {
+      if (!hasPermission(currentUser, "manage_users")) return;
+      staffList.innerHTML = "جاري تحميل الموظفين...";
+      const users = await listStaffAccounts(currentUser);
+      staffList.innerHTML = "";
+
+      users.forEach((u) => {
+        const row = document.createElement("div");
+        row.className = "staff-item";
+        row.innerHTML = `
+          <div>
+            <strong>${u.name || "بدون اسم"}</strong> — <span>${u.email || ""}</span><br/>
+            <small>الدور: ${u.role || "-"} | الحالة: ${u.active ? "نشط" : "موقوف"} | الصلاحيات: ${(u.permissions || []).join(", ")}</small>
+          </div>
+          <button type="button" class="toggle-active-btn">${u.active ? "إيقاف الحساب" : "تفعيل الحساب"}</button>
+        `;
+        row.querySelector(".toggle-active-btn").addEventListener("click", async () => {
+          await updateStaffPermissions(currentUser, u.id, { active: !u.active });
+          renderStaffList();
+        });
+        staffList.appendChild(row);
+      });
+    }
+
+    createStaffForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      staffMsg.style.color = "#15803d";
+      staffMsg.textContent = "جاري إنشاء الحساب...";
+
+      const permissions = [
+        ...document.querySelectorAll('input[name="perm"]:checked')
+      ].map((cb) => cb.value);
+
+      try {
+        await createStaffAccount(currentUser, {
+          name: document.getElementById("staffName").value,
+          email: document.getElementById("staffEmail").value,
+          password: document.getElementById("staffPassword").value,
+          role: staffRoleSelect.value,
+          permissions
+        });
+        staffMsg.style.color = "#15803d";
+        staffMsg.textContent = "تم إنشاء حساب الموظف وحفظ صلاحياته بنجاح.";
+        createStaffForm.reset();
+        syncCheckboxesWithRole(staffRoleSelect.value);
+        renderStaffList();
+      } catch (err) {
+        staffMsg.style.color = "#b91c1c";
+        staffMsg.textContent = err.message || "حدث خطأ أثناء إنشاء الحساب.";
+      }
+    });
+
+    observeAuthSession((profile) => {
+      currentUser = profile;
+      if (!profile) {
+        appLayout.classList.remove("active");
+        loginView.style.display = "grid";
+        return;
+      }
+
+      loginView.style.display = "none";
+      appLayout.classList.add("active");
+      applySidebarPermissions(profile, document);
+
+      const firstAllowed = [...document.querySelectorAll(".nav-btn")].find((btn) => !btn.hidden);
+      if (firstAllowed) {
+        openSection(firstAllowed.dataset.section, firstAllowed.dataset.perm);
+        if (firstAllowed.dataset.section === "sec-users") {
+          renderStaffList();
+        }
+      }
+    });
+  </script>
+</body>
+</html>
