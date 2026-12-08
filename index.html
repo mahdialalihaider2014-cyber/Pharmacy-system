@@ -370,4 +370,1166 @@
 
   <!-- شاشة تسجيل الدخول -->
   <div id="loginView" class="login-wrap">
-    <div class="card login-card
+    <div class="card login-card">
+      <h2 style="margin: 0 0 6px;">تسجيل الدخول</h2>
+      <p class="muted" style="margin: 0 0 18px; font-size: 14px;">
+        صيدلية زين الخصيب — أبي الخصيب، العوجة مقابل المستشفى الصيني
+      </p>
+      <form id="loginForm">
+        <div class="form-grid" style="grid-template-columns: 1fr;">
+          <input type="email" id="loginEmail" placeholder="البريد الإلكتروني" required />
+          <input type="password" id="loginPassword" placeholder="كلمة المرور" required />
+          <button type="submit" id="loginBtn" class="primary">دخول</button>
+        </div>
+      </form>
+      <div id="loginMsg" class="msg" style="color: #b91c1c;"></div>
+    </div>
+  </div>
+
+  <!-- الواجهة الرئيسية بعد تسجيل الدخول -->
+  <div id="appLayout" class="app-layout">
+    <aside class="sidebar">
+      <div class="brand">صيدلية زين الخصيب</div>
+      <div class="sub-brand">أبي الخصيب، العوجة — مقابل المستشفى الصيني</div>
+      <div id="currentUserBadge" class="user-badge">جاري التحميل...</div>
+
+      <button class="nav-btn active" data-section="sec-dashboard" data-perm="view_dashboard">
+        الرئيسية / لوحة القيادة
+      </button>
+      <button class="nav-btn" data-section="sec-inventory" data-perm="view_inventory">
+        الأدوية والمخزون
+      </button>
+      <button class="nav-btn" data-section="sec-sales" data-perm="create_sales">
+        المبيعات والمرتجعات
+      </button>
+      <button class="nav-btn" data-section="sec-accounts" data-perm="view_accounts">
+        الحسابات والسندات
+      </button>
+      <button class="nav-btn" data-section="sec-users" data-perm="manage_users">
+        الموظفون والصلاحيات
+      </button>
+
+      <button id="logoutBtn" class="logout-btn">تسجيل الخروج</button>
+    </aside>
+
+    <main class="content">
+      <!-- 1. لوحة القيادة -->
+      <section id="sec-dashboard" class="section active card">
+        <h2 style="margin-top: 0;">لوحة القيادة — صيدلية زين الخصيب</h2>
+        <p class="muted">متابعة شاملة لحركة المخزون، المبيعات، الأرباح، والسندات المالية.</p>
+
+        <div class="stats-row">
+          <div class="stat-box">
+            <div class="label">إجمالي أصناف المخزون</div>
+            <div class="val" id="dashInvCount">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="label">قيمة المخزون (سعر البيع)</div>
+            <div class="val" id="dashInvSellVal">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="label">ربح المخزون المتوقع (حسب الكمية)</div>
+            <div class="val profit-pos" id="dashInvProfit">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="label">صافي المبيعات (بعد المرتجعات)</div>
+            <div class="val" id="dashNetSales">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="label">صافي الربح المحقق</div>
+            <div class="val profit-pos" id="dashNetProfit">0</div>
+          </div>
+        </div>
+        <button type="button" class="secondary" id="refreshDashBtn">تحديث المؤشرات الآن</button>
+      </section>
+
+      <!-- 2. قسم الأدوية والمخزون -->
+      <section id="sec-inventory" class="section card">
+        <h2 style="margin-top: 0;">الأدوية والمخزون وحساب الربح حسب الكمية</h2>
+
+        <div class="stats-row">
+          <div class="stat-box">
+            <div class="label">إجمالي الأصناف المسجلة</div>
+            <div class="val" id="statTotalItems">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="label">أصناف منخفضة الرصيد</div>
+            <div class="val" id="statLowStock" style="color: var(--warning);">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="label">قريبة الانتهاء / منتهية</div>
+            <div class="val" id="statExpiring" style="color: var(--danger);">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="label">إجمالي ربح المخزون الحالي</div>
+            <div class="val profit-pos" id="statTotalInvProfit">0</div>
+          </div>
+        </div>
+
+        <div id="addDrugContainer" style="border-top: 1px solid var(--border); padding-top: 16px;">
+          <h3 style="margin-top: 0;">إضافة صنف دوائي جديد</h3>
+          <form id="addDrugForm">
+            <div class="form-grid">
+              <input type="text" id="drugTradeName" placeholder="الاسم التجاري (مثال: Panadol Extra)" required />
+              <input type="text" id="drugGenericName" placeholder="المادة الفعالة (مثال: Paracetamol)" />
+              <input type="text" id="drugBarcode" placeholder="الباركود (اختياري)" />
+              <select id="drugForm">
+                <option value="أقراص / كبسولات">أقراص / كبسولات</option>
+                <option value="شراب / معلق">شراب / معلق</option>
+                <option value="حقن / أمبول">حقن / أمبول</option>
+                <option value="مرهم / كريم">مرهم / كريم</option>
+                <option value="قطرة / بخاخ">قطرة / بخاخ</option>
+                <option value="مستلزمات / عناية">مستلزمات / عناية</option>
+              </select>
+              <input type="text" id="drugCompany" placeholder="الشركة المصنعة" />
+              <input type="number" id="drugCostPrice" placeholder="سعر شراء الوحدة" min="0" step="any" required />
+              <input type="number" id="drugSellPrice" placeholder="سعر بيع الوحدة" min="0" step="any" required />
+              <input type="number" id="drugQty" placeholder="الكمية الحالية" min="0" step="any" required />
+              <input type="number" id="drugMinQty" placeholder="حد التنبيه الأدنى" min="0" step="any" value="5" required />
+              <input type="date" id="drugExpiry" title="تاريخ انتهاء الصلاحية" required />
+            </div>
+            <button type="submit" class="primary">حفظ الصنف في المخزون</button>
+          </form>
+          <div id="invMsg" class="msg"></div>
+        </div>
+
+        <div class="toolbar">
+          <input type="text" id="invSearch" placeholder="ابحث بالاسم التجاري، المادة الفعالة، الشركة، أو الباركود..." />
+          <button type="button" class="filter-btn active" data-filter="all">الكل</button>
+          <button type="button" class="filter-btn" data-filter="low">نواقص الرصيد</button>
+          <button type="button" class="filter-btn" data-filter="expiring">قريب الانتهاء (90 يوم)</button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>الاسم التجاري</th>
+                <th>المادة الفعالة</th>
+                <th>الشكل / الشركة</th>
+                <th>سعر الشراء</th>
+                <th>سعر البيع</th>
+                <th>الكمية</th>
+                <th>ربح المادة × الكمية</th>
+                <th>الصلاحية</th>
+                <th>الحالة</th>
+                <th id="invActionsHeader">إجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="inventoryTableBody">
+              <tr><td colspan="10" class="muted">جاري تحميل الأصناف...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 3. قسم المبيعات والمرتجعات -->
+      <section id="sec-sales" class="section card">
+        <h2 style="margin-top: 0;">المبيعات والمرتجعات</h2>
+
+        <div style="border-bottom: 1px solid var(--border); padding-bottom: 18px; margin-bottom: 18px;">
+          <h3 style="margin-top: 0;">إضافة مادة إلى الفاتورة</h3>
+          <div class="form-grid">
+            <select id="saleDrugSelect">
+              <option value="">اختر مادة من المخزون...</option>
+            </select>
+            <input type="number" id="saleQtyInput" placeholder="الكمية المطلوبة" min="1" step="any" value="1" />
+            <button type="button" class="secondary" id="addToCartBtn">إضافة للفاتورة</button>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>المادة</th>
+                  <th>الكمية</th>
+                  <th>سعر البيع</th>
+                  <th>الإجمالي</th>
+                  <th>ربح المادة حسب الكمية</th>
+                  <th>حذف</th>
+                </tr>
+              </thead>
+              <tbody id="cartTableBody">
+                <tr><td colspan="6" class="muted">الفاتورة فارغة حالياً.</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="summary-bar">
+            <div>
+              <strong>إجمالي الفاتورة:</strong> <span id="cartTotalAmount">0</span> |
+              <strong>إجمالي ربح الفاتورة:</strong> <span id="cartTotalProfit" class="profit-pos">0</span>
+            </div>
+            <button type="button" class="primary" id="checkoutSaleBtn">إتمام البيع وخصم المخزون</button>
+          </div>
+          <div id="salesMsg" class="msg"></div>
+        </div>
+
+        <h3 style="margin-top: 0;">سجل الفواتير والمرتجعات</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>رقم الفاتورة / النوع</th>
+                <th>التاريخ</th>
+                <th>الأصناف</th>
+                <th>المبلغ</th>
+                <th>الربح (حسب الكمية)</th>
+                <th>إجراء</th>
+              </tr>
+            </thead>
+            <tbody id="salesHistoryBody">
+              <tr><td colspan="6" class="muted">جاري تحميل سجل المبيعات...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 4. قسم الحسابات والسندات -->
+      <section id="sec-accounts" class="section card">
+        <h2 style="margin-top: 0;">الحسابات والسندات المالية</h2>
+
+        <div class="stats-row">
+          <div class="stat-box">
+            <div class="label">إجمالي سندات القبض</div>
+            <div class="val profit-pos" id="totalReceipts">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="label">إجمالي سندات الصرف</div>
+            <div class="val profit-neg" id="totalPayments">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="label">صافي ربح المبيعات</div>
+            <div class="val profit-pos" id="accSalesProfit">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="label">صافي حركة السندات (قبض - صرف)</div>
+            <div class="val" id="netVouchers">0</div>
+          </div>
+        </div>
+
+        <div id="voucherFormBox">
+          <h3 style="margin-top: 0;">تسجيل سند قبض / صرف</h3>
+          <form id="voucherForm">
+            <div class="form-grid">
+              <select id="voucherType">
+                <option value="receipt">سند قبض (+)</option>
+                <option value="payment">سند صرف (-)</option>
+              </select>
+              <input type="text" id="voucherParty" placeholder="الجهة / المستفيد / الحساب" required />
+              <input type="number" id="voucherAmount" placeholder="المبلغ" min="1" step="any" required />
+              <input type="text" id="voucherNote" placeholder="البيان / ملاحظات" required />
+            </div>
+            <button type="submit" class="primary">حفظ السند</button>
+          </form>
+          <div id="voucherMsg" class="msg"></div>
+        </div>
+
+        <h3 style="margin-top: 22px;">سجل السندات</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>النوع</th>
+                <th>الجهة / الحساب</th>
+                <th>البيان</th>
+                <th>المبلغ</th>
+                <th>التاريخ</th>
+              </tr>
+            </thead>
+            <tbody id="vouchersTableBody">
+              <tr><td colspan="5" class="muted">جاري تحميل السندات...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 5. قسم الموظفون والصلاحيات -->
+      <section id="sec-users" class="section card">
+        <h2 style="margin-top: 0;">إنشاء حساب موظف وتحديد الصلاحيات</h2>
+        <form id="createStaffForm">
+          <div class="form-grid">
+            <input type="text" id="staffName" placeholder="اسم الموظف" required />
+            <input type="email" id="staffEmail" placeholder="البريد الإلكتروني للموظف" required />
+            <input type="password" id="staffPassword" placeholder="كلمة المرور (6 أحرف فأكثر)" minlength="6" required />
+            <select id="staffRole">
+              <option value="pharmacist">صيدلي</option>
+              <option value="cashier">مبيعات / كاشير</option>
+              <option value="accountant">محاسب</option>
+            </select>
+          </div>
+
+          <div class="perms-box">
+            <label><input type="checkbox" name="perm" value="view_dashboard" checked /> الرئيسية</label>
+            <label><input type="checkbox" name="perm" value="view_inventory" checked /> عرض المخزون</label>
+            <label><input type="checkbox" name="perm" value="edit_inventory" /> تعديل المخزون</label>
+            <label><input type="checkbox" name="perm" value="create_sales" checked /> المبيعات</label>
+            <label><input type="checkbox" name="perm" value="process_returns" /> المرتجعات</label>
+            <label><input type="checkbox" name="perm" value="view_accounts" /> عرض الحسابات</label>
+            <label><input type="checkbox" name="perm" value="manage_vouchers" /> إدارة السندات</label>
+          </div>
+
+          <button type="submit" class="primary">إنشاء حساب الموظف</button>
+        </form>
+
+        <div id="staffMsg" class="msg"></div>
+        <h3 style="margin-top: 24px;">قائمة الموظفين والحسابات</h3>
+        <div id="staffList"></div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module">
+    import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import {
+      getAuth,
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      getDoc,
+      setDoc,
+      addDoc,
+      updateDoc,
+      deleteDoc,
+      collection,
+      getDocs,
+      query,
+      orderBy,
+      increment,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCwzx6xjsYJARjMriX90RNI0190ltHy_eo",
+      authDomain: "pharmacy-system-76e9b.firebaseapp.com",
+      projectId: "pharmacy-system-76e9b",
+      storageBucket: "pharmacy-system-76e9b.firebasestorage.app",
+      messagingSenderId: "968888709932",
+      appId: "1:968888709932:web:caa0501f090d62f0cd3289"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const ROLE_PRESETS = {
+      admin: [
+        "view_dashboard", "view_inventory", "edit_inventory",
+        "create_sales", "process_returns", "view_accounts",
+        "manage_vouchers", "manage_users"
+      ],
+      pharmacist: [
+        "view_dashboard", "view_inventory", "edit_inventory",
+        "create_sales", "process_returns"
+      ],
+      cashier: [
+        "view_dashboard", "view_inventory", "create_sales", "process_returns"
+      ],
+      accountant: [
+        "view_dashboard", "view_inventory", "view_accounts", "manage_vouchers"
+      ]
+    };
+
+    // مراجع العناصر
+    const loginView = document.getElementById("loginView");
+    const appLayout = document.getElementById("appLayout");
+    const loginForm = document.getElementById("loginForm");
+    const loginBtn = document.getElementById("loginBtn");
+    const loginMsg = document.getElementById("loginMsg");
+    const logoutBtn = document.getElementById("logoutBtn");
+    const currentUserBadge = document.getElementById("currentUserBadge");
+
+    // المخزون
+    const addDrugContainer = document.getElementById("addDrugContainer");
+    const addDrugForm = document.getElementById("addDrugForm");
+    const invMsg = document.getElementById("invMsg");
+    const invSearch = document.getElementById("invSearch");
+    const inventoryTableBody = document.getElementById("inventoryTableBody");
+    const invActionsHeader = document.getElementById("invActionsHeader");
+
+    // المبيعات
+    const saleDrugSelect = document.getElementById("saleDrugSelect");
+    const saleQtyInput = document.getElementById("saleQtyInput");
+    const addToCartBtn = document.getElementById("addToCartBtn");
+    const cartTableBody = document.getElementById("cartTableBody");
+    const cartTotalAmount = document.getElementById("cartTotalAmount");
+    const cartTotalProfit = document.getElementById("cartTotalProfit");
+    const checkoutSaleBtn = document.getElementById("checkoutSaleBtn");
+    const salesMsg = document.getElementById("salesMsg");
+    const salesHistoryBody = document.getElementById("salesHistoryBody");
+
+    // الحسابات والسندات
+    const voucherFormBox = document.getElementById("voucherFormBox");
+    const voucherForm = document.getElementById("voucherForm");
+    const voucherMsg = document.getElementById("voucherMsg");
+    const vouchersTableBody = document.getElementById("vouchersTableBody");
+
+    // الموظفون
+    const createStaffForm = document.getElementById("createStaffForm");
+    const staffRoleSelect = document.getElementById("staffRole");
+    const staffMsg = document.getElementById("staffMsg");
+    const staffList = document.getElementById("staffList");
+
+    let currentUser = null;
+    let inventoryCache = [];
+    let salesCache = [];
+    let vouchersCache = [];
+    let cartItems = [];
+    let currentInvFilter = "all";
+
+    function fmtNum(n) {
+      return Number(n || 0).toLocaleString("en-US", { maximumFractionDigits: 2 });
+    }
+
+    function calcItemProfit(sellPrice, costPrice, qty) {
+      return (Number(sellPrice || 0) - Number(costPrice || 0)) * Number(qty || 0);
+    }
+
+    function hasPermission(userProfile, permissionKey) {
+      if (!userProfile || !userProfile.active) return false;
+      if (userProfile.role === "admin") return true;
+      return Array.isArray(userProfile.permissions) && userProfile.permissions.includes(permissionKey);
+    }
+
+    function applyPermissionsToUI(userProfile) {
+      const roleMap = {
+        admin: "مدير النظام",
+        pharmacist: "صيدلي",
+        cashier: "مبيعات / كاشير",
+        accountant: "محاسب"
+      };
+      currentUserBadge.textContent = `${userProfile.name || userProfile.email} — ${roleMap[userProfile.role] || userProfile.role}`;
+
+      document.querySelectorAll(".nav-btn").forEach((btn) => {
+        btn.hidden = !hasPermission(userProfile, btn.dataset.perm);
+      });
+
+      const canEditInv = hasPermission(userProfile, "edit_inventory");
+      addDrugContainer.style.display = canEditInv ? "block" : "none";
+      invActionsHeader.style.display = canEditInv ? "" : "none";
+
+      const canManageVouchers = hasPermission(userProfile, "manage_vouchers");
+      voucherFormBox.style.display = canManageVouchers ? "block" : "none";
+    }
+
+    async function openSection(sectionId, permKey) {
+      if (!hasPermission(currentUser, permKey)) return;
+      document.querySelectorAll(".nav-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.section === sectionId);
+      });
+      document.querySelectorAll(".section").forEach((sec) => {
+        sec.classList.toggle("active", sec.id === sectionId);
+      });
+
+      if (sectionId === "sec-dashboard") await refreshDashboard();
+      if (sectionId === "sec-inventory") await loadInventory();
+      if (sectionId === "sec-sales") {
+        await loadInventory();
+        await loadSalesHistory();
+      }
+      if (sectionId === "sec-accounts") {
+        await loadSalesHistory();
+        await loadVouchers();
+      }
+      if (sectionId === "sec-users") await renderStaffList();
+    }
+
+    function syncCheckboxesWithRole(role) {
+      const preset = ROLE_PRESETS[role] || [];
+      document.querySelectorAll('input[name="perm"]').forEach((box) => {
+        box.checked = preset.includes(box.value);
+      });
+    }
+
+    staffRoleSelect.addEventListener("change", (e) => syncCheckboxesWithRole(e.target.value));
+    syncCheckboxesWithRole(staffRoleSelect.value);
+
+    document.querySelectorAll(".nav-btn").forEach((btn) => {
+      btn.addEventListener("click", () => openSection(btn.dataset.section, btn.dataset.perm));
+    });
+
+    // --- تسجيل الدخول والخروج ---
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      loginMsg.textContent = "";
+      loginBtn.disabled = true;
+      loginBtn.textContent = "جاري التحقق...";
+
+      const email = document.getElementById("loginEmail").value.trim();
+      const password = document.getElementById("loginPassword").value;
+
+      try {
+        const cred = await signInWithEmailAndPassword(auth, email, password);
+        const snap = await getDoc(doc(db, "users", cred.user.uid));
+        if (!snap.exists()) {
+          await signOut(auth);
+          loginMsg.textContent = "تم تسجيل الدخول لكن لا يوجد ملف مستخدم في مجموعة users بمعرف UID مطابق.";
+          return;
+        }
+        const data = snap.data();
+        if (!data.active) {
+          await signOut(auth);
+          loginMsg.textContent = "هذا الحساب موقوف حالياً.";
+        }
+      } catch (err) {
+        loginMsg.textContent = err.message || "فشل تسجيل الدخول.";
+      } finally {
+        loginBtn.disabled = false;
+        loginBtn.textContent = "دخول";
+      }
+    });
+
+    logoutBtn.addEventListener("click", async () => {
+      await signOut(auth);
+    });
+
+    // --- لوحة القيادة ---
+    async function refreshDashboard() {
+      if (hasPermission(currentUser, "view_inventory")) await loadInventory();
+      if (hasPermission(currentUser, "create_sales") || hasPermission(currentUser, "view_accounts")) {
+        await loadSalesHistory();
+      }
+
+      document.getElementById("dashInvCount").textContent = inventoryCache.length;
+      const invSellTotal = inventoryCache.reduce((sum, d) => sum + Number(d.sellPrice || 0) * Number(d.qty || 0), 0);
+      const invProfitTotal = inventoryCache.reduce((sum, d) => sum + calcItemProfit(d.sellPrice, d.costPrice, d.qty), 0);
+
+      document.getElementById("dashInvSellVal").textContent = fmtNum(invSellTotal);
+      const dashInvProfEl = document.getElementById("dashInvProfit");
+      dashInvProfEl.textContent = fmtNum(invProfitTotal);
+      dashInvProfEl.className = "val " + (invProfitTotal >= 0 ? "profit-pos" : "profit-neg");
+
+      let netSales = 0;
+      let netProfit = 0;
+      salesCache.forEach((s) => {
+        const sign = s.type === "return" ? -1 : 1;
+        netSales += sign * Number(s.totalAmount || 0);
+        netProfit += sign * Number(s.totalProfit || 0);
+      });
+
+      document.getElementById("dashNetSales").textContent = fmtNum(netSales);
+      const dashNetProfEl = document.getElementById("dashNetProfit");
+      dashNetProfEl.textContent = fmtNum(netProfit);
+      dashNetProfEl.className = "val " + (netProfit >= 0 ? "profit-pos" : "profit-neg");
+    }
+
+    document.getElementById("refreshDashBtn").addEventListener("click", refreshDashboard);
+
+    // --- المخزون وحساب الربح حسب الكمية ---
+    function isExpiringSoon(expiryStr) {
+      if (!expiryStr) return false;
+      const diffDays = (new Date(expiryStr) - new Date()) / (1000 * 60 * 60 * 24);
+      return diffDays <= 90;
+    }
+
+    function updateInventoryStats(items) {
+      document.getElementById("statTotalItems").textContent = items.length;
+      document.getElementById("statLowStock").textContent = items.filter((d) => Number(d.qty) <= Number(d.minQty || 5)).length;
+      document.getElementById("statExpiring").textContent = items.filter((d) => isExpiringSoon(d.expiry)).length;
+
+      const totalProfit = items.reduce((sum, d) => sum + calcItemProfit(d.sellPrice, d.costPrice, d.qty), 0);
+      const profEl = document.getElementById("statTotalInvProfit");
+      profEl.textContent = fmtNum(totalProfit);
+      profEl.className = "val " + (totalProfit >= 0 ? "profit-pos" : "profit-neg");
+    }
+
+    function populateSaleDrugSelect() {
+      saleDrugSelect.innerHTML = `<option value="">اختر مادة من المخزون...</option>`;
+      inventoryCache.forEach((d) => {
+        const opt = document.createElement("option");
+        opt.value = d.id;
+        opt.textContent = `${d.tradeName} — متوفر: ${d.qty} | بيع: ${fmtNum(d.sellPrice)}`;
+        saleDrugSelect.appendChild(opt);
+      });
+    }
+
+    function renderInventoryTable() {
+      const term = invSearch.value.trim().toLowerCase();
+      const canEdit = hasPermission(currentUser, "edit_inventory");
+
+      const filtered = inventoryCache.filter((item) => {
+        const matchesSearch =
+          !term ||
+          (item.tradeName || "").toLowerCase().includes(term) ||
+          (item.genericName || "").toLowerCase().includes(term) ||
+          (item.company || "").toLowerCase().includes(term) ||
+          (item.barcode || "").toLowerCase().includes(term);
+        if (!matchesSearch) return false;
+        if (currentInvFilter === "low") return Number(item.qty) <= Number(item.minQty || 5);
+        if (currentInvFilter === "expiring") return isExpiringSoon(item.expiry);
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        inventoryTableBody.innerHTML = `<tr><td colspan="10" class="muted">لا توجد أصناف مطابقة للعرض.</td></tr>`;
+        return;
+      }
+
+      inventoryTableBody.innerHTML = "";
+      filtered.forEach((item) => {
+        const isLow = Number(item.qty) <= Number(item.minQty || 5);
+        const isExp = isExpiringSoon(item.expiry);
+        const itemProfit = calcItemProfit(item.sellPrice, item.costPrice, item.qty);
+
+        let badgeHtml = `<span class="badge badge-ok">متوفر</span>`;
+        if (isExp) badgeHtml = `<span class="badge badge-exp">قريب/منتهي الصلاحية</span>`;
+        else if (isLow) badgeHtml = `<span class="badge badge-low">رصيد منخفض</span>`;
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><strong>${item.tradeName || "-"}</strong><br><small class="muted">${item.barcode || ""}</small></td>
+          <td>${item.genericName || "-"}</td>
+          <td>${item.form || "-"}<br><small class="muted">${item.company || ""}</small></td>
+          <td>${fmtNum(item.costPrice)}</td>
+          <td><strong>${fmtNum(item.sellPrice)}</strong></td>
+          <td><strong>${item.qty ?? 0}</strong></td>
+          <td class="${itemProfit >= 0 ? "profit-pos" : "profit-neg"}">${fmtNum(itemProfit)}</td>
+          <td>${item.expiry || "-"}</td>
+          <td>${badgeHtml}</td>
+          ${canEdit ? `
+            <td>
+              <button type="button" class="action-btn btn-edit-qty">تعديل الكمية</button>
+              <button type="button" class="action-btn danger btn-del-drug">حذف</button>
+            </td>
+          ` : ""}
+        `;
+
+        if (canEdit) {
+          tr.querySelector(".btn-edit-qty").addEventListener("click", async () => {
+            const newQtyStr = prompt(`أدخل الكمية الجديدة لـ (${item.tradeName}):`, item.qty);
+            if (newQtyStr === null) return;
+            const newQty = Number(newQtyStr);
+            if (Number.isNaN(newQty) || newQty < 0) {
+              alert("يرجى إدخال رقم صحيح أكبر من أو يساوي صفر.");
+              return;
+            }
+            await updateDoc(doc(db, "inventory", item.id), {
+              qty: newQty,
+              updatedAt: serverTimestamp(),
+              updatedBy: currentUser.uid
+            });
+            loadInventory();
+          });
+
+          tr.querySelector(".btn-del-drug").addEventListener("click", async () => {
+            if (!confirm(`هل أنت متأكد من حذف الصنف "${item.tradeName}" من المخزون؟`)) return;
+            await deleteDoc(doc(db, "inventory", item.id));
+            loadInventory();
+          });
+        }
+
+        inventoryTableBody.appendChild(tr);
+      });
+    }
+
+    async function loadInventory() {
+      if (!hasPermission(currentUser, "view_inventory")) return;
+      try {
+        const q = query(collection(db, "inventory"), orderBy("tradeName"));
+        const snap = await getDocs(q);
+        inventoryCache = [];
+        snap.forEach((d) => inventoryCache.push({ id: d.id, ...d.data() }));
+        updateInventoryStats(inventoryCache);
+        renderInventoryTable();
+        populateSaleDrugSelect();
+      } catch (err) {
+        inventoryTableBody.innerHTML = `<tr><td colspan="10" style="color:var(--danger);">تعذر تحميل المخزون: ${err.message || ""}</td></tr>`;
+      }
+    }
+
+    addDrugForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!hasPermission(currentUser, "edit_inventory")) {
+        invMsg.style.color = "var(--danger)";
+        invMsg.textContent = "ليست لديك صلاحية إضافة أو تعديل المخزون.";
+        return;
+      }
+
+      invMsg.style.color = "#15803d";
+      invMsg.textContent = "جاري حفظ الصنف...";
+
+      const payload = {
+        tradeName: document.getElementById("drugTradeName").value.trim(),
+        genericName: document.getElementById("drugGenericName").value.trim(),
+        barcode: document.getElementById("drugBarcode").value.trim(),
+        form: document.getElementById("drugForm").value,
+        company: document.getElementById("drugCompany").value.trim(),
+        costPrice: Number(document.getElementById("drugCostPrice").value),
+        sellPrice: Number(document.getElementById("drugSellPrice").value),
+        qty: Number(document.getElementById("drugQty").value),
+        minQty: Number(document.getElementById("drugMinQty").value),
+        expiry: document.getElementById("drugExpiry").value,
+        createdAt: serverTimestamp(),
+        createdBy: currentUser.uid
+      };
+
+      try {
+        await addDoc(collection(db, "inventory"), payload);
+        invMsg.style.color = "#15803d";
+        invMsg.textContent = `تمت إضافة "${payload.tradeName}" — الربح الإجمالي للكمية: ${fmtNum(calcItemProfit(payload.sellPrice, payload.costPrice, payload.qty))}`;
+        addDrugForm.reset();
+        document.getElementById("drugMinQty").value = 5;
+        loadInventory();
+      } catch (err) {
+        invMsg.style.color = "var(--danger)";
+        invMsg.textContent = "فشل حفظ الصنف: " + (err.message || "");
+      }
+    });
+
+    invSearch.addEventListener("input", renderInventoryTable);
+
+    document.querySelectorAll(".filter-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".filter-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentInvFilter = btn.dataset.filter;
+        renderInventoryTable();
+      });
+    });
+
+    // --- المبيعات والمرتجعات مع حساب الربح حسب الكمية ---
+    function renderCart() {
+      if (cartItems.length === 0) {
+        cartTableBody.innerHTML = `<tr><td colspan="6" class="muted">الفاتورة فارغة حالياً.</td></tr>`;
+        cartTotalAmount.textContent = "0";
+        cartTotalProfit.textContent = "0";
+        return;
+      }
+
+      cartTableBody.innerHTML = "";
+      let totalAmt = 0;
+      let totalProf = 0;
+
+      cartItems.forEach((row, idx) => {
+        const lineTotal = Number(row.sellPrice) * Number(row.qty);
+        const lineProfit = calcItemProfit(row.sellPrice, row.costPrice, row.qty);
+        totalAmt += lineTotal;
+        totalProf += lineProfit;
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><strong>${row.tradeName}</strong></td>
+          <td>${row.qty}</td>
+          <td>${fmtNum(row.sellPrice)}</td>
+          <td>${fmtNum(lineTotal)}</td>
+          <td class="${lineProfit >= 0 ? "profit-pos" : "profit-neg"}">${fmtNum(lineProfit)}</td>
+          <td><button type="button" class="action-btn danger">إزالة</button></td>
+        `;
+        tr.querySelector("button").addEventListener("click", () => {
+          cartItems.splice(idx, 1);
+          renderCart();
+        });
+        cartTableBody.appendChild(tr);
+      });
+
+      cartTotalAmount.textContent = fmtNum(totalAmt);
+      cartTotalProfit.textContent = fmtNum(totalProf);
+      cartTotalProfit.className = totalProf >= 0 ? "profit-pos" : "profit-neg";
+    }
+
+    addToCartBtn.addEventListener("click", () => {
+      salesMsg.textContent = "";
+      const drugId = saleDrugSelect.value;
+      const qty = Number(saleQtyInput.value);
+
+      if (!drugId) {
+        salesMsg.style.color = "var(--danger)";
+        salesMsg.textContent = "يرجى اختيار مادة أولاً.";
+        return;
+      }
+      if (!qty || qty <= 0) {
+        salesMsg.style.color = "var(--danger)";
+        salesMsg.textContent = "يرجى إدخال كمية صحيحة أكبر من صفر.";
+        return;
+      }
+
+      const drug = inventoryCache.find((d) => d.id === drugId);
+      if (!drug) return;
+
+      const existing = cartItems.find((c) => c.drugId === drug.id);
+      const requestedTotalQty = (existing ? existing.qty : 0) + qty;
+      if (requestedTotalQty > Number(drug.qty)) {
+        salesMsg.style.color = "var(--danger)";
+        salesMsg.textContent = `الكمية المطلوبة (${requestedTotalQty}) تتجاوز الرصيد المتوفر في المخزون (${drug.qty}).`;
+        return;
+      }
+
+      if (existing) {
+        existing.qty += qty;
+      } else {
+        cartItems.push({
+          drugId: drug.id,
+          tradeName: drug.tradeName,
+          costPrice: Number(drug.costPrice || 0),
+          sellPrice: Number(drug.sellPrice || 0),
+          qty
+        });
+      }
+
+      saleQtyInput.value = 1;
+      renderCart();
+    });
+
+    checkoutSaleBtn.addEventListener("click", async () => {
+      if (!hasPermission(currentUser, "create_sales")) {
+        salesMsg.style.color = "var(--danger)";
+        salesMsg.textContent = "ليست لديك صلاحية إنشاء المبيعات.";
+        return;
+      }
+      if (cartItems.length === 0) {
+        salesMsg.style.color = "var(--danger)";
+        salesMsg.textContent = "أضف مادة واحدة على الأقل إلى الفاتورة.";
+        return;
+      }
+
+      checkoutSaleBtn.disabled = true;
+      salesMsg.style.color = "#15803d";
+      salesMsg.textContent = "جاري حفظ الفاتورة وتحديث المخزون...";
+
+      try {
+        const itemsWithProfit = cartItems.map((it) => ({
+          ...it,
+          lineTotal: Number(it.sellPrice) * Number(it.qty),
+          lineProfit: calcItemProfit(it.sellPrice, it.costPrice, it.qty)
+        }));
+
+        const totalAmount = itemsWithProfit.reduce((s, x) => s + x.lineTotal, 0);
+        const totalProfit = itemsWithProfit.reduce((s, x) => s + x.lineProfit, 0);
+
+        await addDoc(collection(db, "sales"), {
+          type: "sale",
+          items: itemsWithProfit,
+          totalAmount,
+          totalProfit,
+          createdBy: currentUser.uid,
+          createdAt: serverTimestamp()
+        });
+
+        for (const it of itemsWithProfit) {
+          await updateDoc(doc(db, "inventory", it.drugId), {
+            qty: increment(-Number(it.qty)),
+            updatedAt: serverTimestamp()
+          });
+        }
+
+        salesMsg.style.color = "#15803d";
+        salesMsg.textContent = `تم تسجيل الفاتورة بنجاح — الإجمالي: ${fmtNum(totalAmount)} | الربح: ${fmtNum(totalProfit)}`;
+        cartItems = [];
+        renderCart();
+        await loadInventory();
+        await loadSalesHistory();
+      } catch (err) {
+        salesMsg.style.color = "var(--danger)";
+        salesMsg.textContent = "حدث خطأ أثناء إتمام البيع: " + (err.message || "");
+      } finally {
+        checkoutSaleBtn.disabled = false;
+      }
+    });
+
+    async function processReturnInvoice(saleObj) {
+      if (!hasPermission(currentUser, "process_returns")) {
+        alert("ليست لديك صلاحية تسجيل المرتجعات.");
+        return;
+      }
+      if (!confirm("هل تريد تسجيل مرتجع كامل لهذه الفاتورة وإعادة الكميات للمخزون؟")) return;
+
+      try {
+        await addDoc(collection(db, "sales"), {
+          type: "return",
+          refSaleId: saleObj.id,
+          items: saleObj.items || [],
+          totalAmount: Number(saleObj.totalAmount || 0),
+          totalProfit: Number(saleObj.totalProfit || 0),
+          createdBy: currentUser.uid,
+          createdAt: serverTimestamp()
+        });
+
+        for (const it of (saleObj.items || [])) {
+          if (it.drugId) {
+            await updateDoc(doc(db, "inventory", it.drugId), {
+              qty: increment(Number(it.qty || 0)),
+              updatedAt: serverTimestamp()
+            });
+          }
+        }
+
+        await loadInventory();
+        await loadSalesHistory();
+      } catch (err) {
+        alert("تعذر تسجيل المرتجع: " + (err.message || ""));
+      }
+    }
+
+    async function loadSalesHistory() {
+      try {
+        const q = query(collection(db, "sales"), orderBy("createdAt", "desc"));
+        const snap = await getDocs(q);
+        salesCache = [];
+        snap.forEach((d) => salesCache.push({ id: d.id, ...d.data() }));
+
+        let netSalesProfit = 0;
+        salesHistoryBody.innerHTML = "";
+
+        if (salesCache.length === 0) {
+          salesHistoryBody.innerHTML = `<tr><td colspan="6" class="muted">لا توجد فواتير مسجلة بعد.</td></tr>`;
+        } else {
+          salesCache.forEach((s) => {
+            const isRet = s.type === "return";
+            const sign = isRet ? -1 : 1;
+            const prof = Number(s.totalProfit || 0);
+            netSalesProfit += sign * prof;
+
+            const dateStr = s.createdAt?.toDate ? s.createdAt.toDate().toLocaleString("ar-IQ") : "-";
+            const itemsSummary = (s.items || []).map((i) => `${i.tradeName} (${i.qty})`).join("، ");
+
+            const tr = document.createElement("tr");
+            tr.innerHTML = `
+              <td><span class="badge ${isRet ? "badge-ret" : "badge-ok"}">${isRet ? "مرتجع" : "فاتورة بيع"}</span></td>
+              <td>${dateStr}</td>
+              <td>${itemsSummary || "-"}</td>
+              <td><strong>${fmtNum(s.totalAmount)}</strong></td>
+              <td class="${prof >= 0 ? "profit-pos" : "profit-neg"}">${isRet ? "-" : ""}${fmtNum(prof)}</td>
+              <td>
+                ${!isRet && hasPermission(currentUser, "process_returns")
+                  ? `<button type="button" class="action-btn btn-ret">مرتجع</button>`
+                  : `<span class="muted">—</span>`}
+              </td>
+            `;
+            const retBtn = tr.querySelector(".btn-ret");
+            if (retBtn) retBtn.addEventListener("click", () => processReturnInvoice(s));
+            salesHistoryBody.appendChild(tr);
+          });
+        }
+
+        const accProfEl = document.getElementById("accSalesProfit");
+        if (accProfEl) {
+          accProfEl.textContent = fmtNum(netSalesProfit);
+          accProfEl.className = "val " + (netSalesProfit >= 0 ? "profit-pos" : "profit-neg");
+        }
+      } catch (err) {
+        salesHistoryBody.innerHTML = `<tr><td colspan="6" style="color:var(--danger);">تعذر تحميل الفواتير: ${err.message || ""}</td></tr>`;
+      }
+    }
+
+    // --- الحسابات والسندات ---
+    async function loadVouchers() {
+      if (!hasPermission(currentUser, "view_accounts")) return;
+      try {
+        const q = query(collection(db, "accounts"), orderBy("createdAt", "desc"));
+        const snap = await getDocs(q);
+        vouchersCache = [];
+        snap.forEach((d) => vouchersCache.push({ id: d.id, ...d.data() }));
+
+        let receipts = 0;
+        let payments = 0;
+        vouchersTableBody.innerHTML = "";
+
+        if (vouchersCache.length === 0) {
+          vouchersTableBody.innerHTML = `<tr><td colspan="5" class="muted">لا توجد سندات مسجلة بعد.</td></tr>`;
+        } else {
+          vouchersCache.forEach((v) => {
+            const amt = Number(v.amount || 0);
+            const isReceipt = v.type === "receipt";
+            if (isReceipt) receipts += amt;
+            else payments += amt;
+
+            const dateStr = v.createdAt?.toDate ? v.createdAt.toDate().toLocaleString("ar-IQ") : "-";
+            const tr = document.createElement("tr");
+            tr.innerHTML = `
+              <td><span class="badge ${isReceipt ? "badge-ok" : "badge-exp"}">${isReceipt ? "سند قبض" : "سند صرف"}</span></td>
+              <td>${v.party || "-"}</td>
+              <td>${v.note || "-"}</td>
+              <td class="${isReceipt ? "profit-pos" : "profit-neg"}">${fmtNum(amt)}</td>
+              <td>${dateStr}</td>
+            `;
+            vouchersTableBody.appendChild(tr);
+          });
+        }
+
+        document.getElementById("totalReceipts").textContent = fmtNum(receipts);
+        document.getElementById("totalPayments").textContent = fmtNum(payments);
+        const netV = receipts - payments;
+        const netVEl = document.getElementById("netVouchers");
+        netVEl.textContent = fmtNum(netV);
+        netVEl.className = "val " + (netV >= 0 ? "profit-pos" : "profit-neg");
+      } catch (err) {
+        vouchersTableBody.innerHTML = `<tr><td colspan="5" style="color:var(--danger);">تعذر تحميل السندات: ${err.message || ""}</td></tr>`;
+      }
+    }
+
+    voucherForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!hasPermission(currentUser, "manage_vouchers")) {
+        voucherMsg.style.color = "var(--danger)";
+        voucherMsg.textContent = "ليست لديك صلاحية إدارة السندات.";
+        return;
+      }
+
+      const payload = {
+        type: document.getElementById("voucherType").value,
+        party: document.getElementById("voucherParty").value.trim(),
+        amount: Number(document.getElementById("voucherAmount").value),
+        note: document.getElementById("voucherNote").value.trim(),
+        createdBy: currentUser.uid,
+        createdAt: serverTimestamp()
+      };
+
+      try {
+        await addDoc(collection(db, "accounts"), payload);
+        voucherMsg.style.color = "#15803d";
+        voucherMsg.textContent = "تم حفظ السند بنجاح.";
+        voucherForm.reset();
+        await loadVouchers();
+      } catch (err) {
+        voucherMsg.style.color = "var(--danger)";
+        voucherMsg.textContent = "فشل حفظ السند: " + (err.message || "");
+      }
+    });
+
+    // --- الموظفون والصلاحيات ---
+    async function renderStaffList() {
+      if (!hasPermission(currentUser, "manage_users")) return;
+      staffList.innerHTML = "جاري تحميل قائمة الحسابات...";
+
+      try {
+        const snap = await getDocs(collection(db, "users"));
+        staffList.innerHTML = "";
+
+        snap.forEach((docSnap) => {
+          const u = { id: docSnap.id, ...docSnap.data() };
+          const row = document.createElement("div");
+          row.className = "staff-item";
+          row.innerHTML = `
+            <div>
+              <strong>${u.name || "بدون اسم"}</strong> — <span>${u.email || ""}</span><br/>
+              <small class="muted">
+                الدور: ${u.role || "-"} | الحالة: ${u.active ? "نشط" : "موقوف"} |
+                الصلاحيات: ${(u.permissions || []).join(", ")}
+              </small>
+            </div>
+            <button type="button" class="toggle-btn">
+              ${u.active ? "إيقاف الحساب" : "تفعيل الحساب"}
+            </button>
+          `;
+
+          row.querySelector(".toggle-btn").addEventListener("click", async () => {
+            await updateDoc(doc(db, "users", u.id), {
+              active: !u.active,
+              updatedAt: serverTimestamp()
+            });
+            renderStaffList();
+          });
+
+          staffList.appendChild(row);
+        });
+      } catch (err) {
+        staffList.textContent = "تعذر جلب المستخدمين: " + (err.message || "");
+      }
+    }
+
+    createStaffForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!hasPermission(currentUser, "manage_users")) {
+        staffMsg.style.color = "#b91c1c";
+        staffMsg.textContent = "هذه الصلاحية مخصصة للمدير فقط.";
+        return;
+      }
+
+      const name = document.getElementById("staffName").value.trim();
+      const email = document.getElementById("staffEmail").value.trim().toLowerCase();
+      const password = document.getElementById("staffPassword").value;
+      const role = staffRoleSelect.value;
+      const permissions = [...document.querySelectorAll('input[name="perm"]:checked')].map((cb) => cb.value);
+
+      staffMsg.style.color = "#15803d";
+      staffMsg.textContent = "جاري إنشاء الحساب...";
+
+      const secondaryApp = initializeApp(app.options, `Secondary-${Date.now()}`);
+      const secondaryAuth = getAuth(secondaryApp);
+
+      try {
+        const cred = await createUserWithEmailAndPassword(secondaryAuth, email, password);
+        await setDoc(doc(db, "users", cred.user.uid), {
+          name,
+          email,
+          role,
+          active: true,
+          permissions,
+          createdBy: currentUser.uid,
+          createdAt: serverTimestamp()
+        });
+        await signOut(secondaryAuth);
+
+        staffMsg.style.color = "#15803d";
+        staffMsg.textContent = "تم إنشاء حساب الموظف وحفظ صلاحياته بنجاح.";
+        createStaffForm.reset();
+        syncCheckboxesWithRole(staffRoleSelect.value);
+        renderStaffList();
+      } catch (err) {
+        staffMsg.style.color = "#b91c1c";
+        staffMsg.textContent = err.message || "حدث خطأ أثناء إنشاء الحساب.";
+      } finally {
+        await deleteApp(secondaryApp);
+      }
+    });
+
+    // --- مراقب حالة الدخول ---
+    onAuthStateChanged(auth, async (firebaseUser) => {
+      if (!firebaseUser) {
+        currentUser = null;
+        appLayout.classList.remove("active");
+        loginView.style.display = "grid";
+        return;
+      }
+
+      try {
+        const snap = await getDoc(doc(db, "users", firebaseUser.uid));
+        if (!snap.exists()) {
+          currentUser = null;
+          appLayout.classList.remove("active");
+          loginView.style.display = "grid";
+          loginMsg.textContent = "الحساب مسجل في Authentication ولكن مستند الصلاحيات غير موجود في Firestore.";
+          return;
+        }
+
+        const data = snap.data();
+        if (!data.active) {
+          currentUser = null;
+          appLayout.classList.remove("active");
+          loginView.style.display = "grid";
+          loginMsg.textContent = "هذا الحساب موقوف حالياً.";
+          return;
+        }
+
+        currentUser = {
+          uid: firebaseUser.uid,
+          name: data.name || "",
+          email: data.email || firebaseUser.email || "",
+          role: data.role || "cashier",
+          active: Boolean(data.active),
+          permissions: Array.isArray(data.permissions) ? data.permissions : []
+        };
+
+        loginView.style.display = "none";
+        appLayout.classList.add("active");
+        applyPermissionsToUI(currentUser);
+
+        const firstAllowed = [...document.querySelectorAll(".nav-btn")].find((btn) => !btn.hidden);
+        if (firstAllowed) {
+          await openSection(firstAllowed.dataset.section, firstAllowed.dataset.perm);
+        }
+      } catch (err) {
+        currentUser = null;
+        appLayout.classList.remove("active");
+        loginView.style.display = "grid";
+        loginMsg.textContent = err.message || "تعذر قراءة بيانات الصلاحيات من قاعدة البيانات.";
+      }
+    });
+  </script>
+</body>
+</html>
