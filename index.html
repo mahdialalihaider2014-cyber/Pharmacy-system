@@ -350,7 +350,7 @@
     } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
     const firebaseConfig = {
-      apiKey: "AIzaSyDn3qX91pRR1DT5ZFFsDSScQrgGsBhP0T4",
+      apiKey: "AIzaSyCwzx6xjsYJARjMriX90RNI0190ltHy_eo",
       authDomain: "pharmacy-system-76e9b.firebaseapp.com",
       projectId: "pharmacy-system-76e9b",
       storageBucket: "pharmacy-system-76e9b.firebasestorage.app",
@@ -591,43 +591,50 @@
         return;
       }
 
-      const snap = await getDoc(doc(db, "users", firebaseUser.uid));
-      if (!snap.exists()) {
-        currentUser = null;
-        appLayout.classList.remove("active");
-        loginView.style.display = "grid";
-        loginMsg.textContent = "الحساب مسجل في Authentication ولكن مستند الصلاحيات غير موجود في Firestore.";
-        return;
-      }
-
-      const data = snap.data();
-      if (!data.active) {
-        currentUser = null;
-        appLayout.classList.remove("active");
-        loginView.style.display = "grid";
-        loginMsg.textContent = "هذا الحساب موقوف حالياً.";
-        return;
-      }
-
-      currentUser = {
-        uid: firebaseUser.uid,
-        name: data.name || "",
-        email: data.email || firebaseUser.email || "",
-        role: data.role || "cashier",
-        active: Boolean(data.active),
-        permissions: Array.isArray(data.permissions) ? data.permissions : []
-      };
-
-      loginView.style.display = "none";
-      appLayout.classList.add("active");
-      applyPermissionsToUI(currentUser);
-
-      const firstAllowed = [...document.querySelectorAll(".nav-btn")].find((btn) => !btn.hidden);
-      if (firstAllowed) {
-        openSection(firstAllowed.dataset.section, firstAllowed.dataset.perm);
-        if (firstAllowed.dataset.section === "sec-users") {
-          renderStaffList();
+      try {
+        const snap = await getDoc(doc(db, "users", firebaseUser.uid));
+        if (!snap.exists()) {
+          currentUser = null;
+          appLayout.classList.remove("active");
+          loginView.style.display = "grid";
+          loginMsg.textContent = "الحساب مسجل في Authentication ولكن مستند الصلاحيات غير موجود في Firestore.";
+          return;
         }
+
+        const data = snap.data();
+        if (!data.active) {
+          currentUser = null;
+          appLayout.classList.remove("active");
+          loginView.style.display = "grid";
+          loginMsg.textContent = "هذا الحساب موقوف حالياً.";
+          return;
+        }
+
+        currentUser = {
+          uid: firebaseUser.uid,
+          name: data.name || "",
+          email: data.email || firebaseUser.email || "",
+          role: data.role || "cashier",
+          active: Boolean(data.active),
+          permissions: Array.isArray(data.permissions) ? data.permissions : []
+        };
+
+        loginView.style.display = "none";
+        appLayout.classList.add("active");
+        applyPermissionsToUI(currentUser);
+
+        const firstAllowed = [...document.querySelectorAll(".nav-btn")].find((btn) => !btn.hidden);
+        if (firstAllowed) {
+          openSection(firstAllowed.dataset.section, firstAllowed.dataset.perm);
+          if (firstAllowed.dataset.section === "sec-users") {
+            renderStaffList();
+          }
+        }
+      } catch (err) {
+        currentUser = null;
+        appLayout.classList.remove("active");
+        loginView.style.display = "grid";
+        loginMsg.textContent = err.message || "تعذر قراءة بيانات الصلاحيات من قاعدة البيانات.";
       }
     });
   </script>
