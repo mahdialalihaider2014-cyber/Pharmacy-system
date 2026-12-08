@@ -6,117 +6,225 @@
   <title>نظام إدارة صيدلية زين الخصيب</title>
   <style>
     :root {
-      --bg-main: #f4f7f5;
-      --sidebar-bg: #123524;
-      --sidebar-hover: #1d4d36;
-      --accent: #22c55e;
+      --bg-main: #f3f6f4;
+      --sidebar-bg: #0f3d2e;
+      --sidebar-hover: #185742;
+      --accent: #16a34a;
       --card-bg: #ffffff;
       --text-main: #111827;
+      --text-muted: #4b5563;
       --border: #e5e7eb;
     }
-    * { box-sizing: border-box; }
+
+    * {
+      box-sizing: border-box;
+    }
+
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, sans-serif;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
       background: var(--bg-main);
       color: var(--text-main);
     }
+
     .login-wrap {
       min-height: 100vh;
       display: grid;
       place-items: center;
       padding: 20px;
     }
+
     .card {
       background: var(--card-bg);
       border: 1px solid var(--border);
-      border-radius: 12px;
+      border-radius: 14px;
       padding: 24px;
-      box-shadow: 0 4px 16px rgba(0,0,0,0.05);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.05);
     }
-    .login-card { width: 100%; max-width: 380px; }
-    .app-layout { display: none; min-height: 100vh; }
-    .app-layout.active { display: flex; }
+
+    .login-card {
+      width: 100%;
+      max-width: 390px;
+    }
+
+    .app-layout {
+      display: none;
+      min-height: 100vh;
+    }
+
+    .app-layout.active {
+      display: flex;
+    }
+
     .sidebar {
-      width: 260px;
+      width: 265px;
       background: var(--sidebar-bg);
-      color: #fff;
+      color: #ffffff;
       padding: 20px 14px;
       display: flex;
       flex-direction: column;
       gap: 8px;
       flex-shrink: 0;
     }
-    .brand { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+
+    .brand {
+      font-size: 19px;
+      font-weight: 700;
+      padding: 4px 8px;
+    }
+
+    .sub-brand {
+      font-size: 12px;
+      color: #bbf7d0;
+      padding: 0 8px 8px;
+    }
+
     .user-badge {
       font-size: 13px;
-      color: #bbf7d0;
-      background: rgba(255,255,255,0.08);
-      padding: 8px 10px;
-      border-radius: 8px;
+      line-height: 1.5;
+      color: #ecfdf5;
+      background: rgba(255, 255, 255, 0.1);
+      padding: 10px 12px;
+      border-radius: 10px;
       margin-bottom: 10px;
+      word-break: break-word;
     }
+
     .nav-btn {
       width: 100%;
       text-align: right;
       background: transparent;
-      color: #fff;
+      color: #ffffff;
       border: 0;
       padding: 11px 14px;
-      border-radius: 8px;
+      border-radius: 9px;
       cursor: pointer;
-      font-size: 15px;
+      font-size: 14px;
+      font-weight: 500;
     }
-    .nav-btn:hover, .nav-btn.active { background: var(--sidebar-hover); }
-    .nav-btn[hidden] { display: none; }
+
+    .nav-btn:hover,
+    .nav-btn.active {
+      background: var(--sidebar-hover);
+    }
+
+    .nav-btn[hidden] {
+      display: none;
+    }
+
     .logout-btn {
       margin-top: auto;
       background: #991b1b;
-      color: #fff;
+      color: #ffffff;
       border: 0;
-      padding: 10px 14px;
-      border-radius: 8px;
+      padding: 11px 14px;
+      border-radius: 9px;
       cursor: pointer;
+      font-size: 14px;
     }
-    .content { flex: 1; padding: 24px; }
-    .section { display: none; }
-    .section.active { display: block; }
+
+    .content {
+      flex: 1;
+      padding: 24px;
+      overflow-x: auto;
+    }
+
+    .section {
+      display: none;
+    }
+
+    .section.active {
+      display: block;
+    }
+
     .form-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
       gap: 12px;
       margin-bottom: 14px;
     }
-    input, select, button.primary {
-      padding: 10px 12px;
-      border-radius: 8px;
+
+    input,
+    select,
+    button.primary {
+      padding: 11px 13px;
+      border-radius: 9px;
       border: 1px solid #d1d5db;
       font-size: 14px;
+      font-family: inherit;
     }
+
     button.primary {
       background: var(--sidebar-bg);
-      color: #fff;
+      color: #ffffff;
       border: 0;
       cursor: pointer;
       font-weight: 600;
     }
-    .perms-box { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }
+
+    button.primary:hover {
+      background: var(--sidebar-hover);
+    }
+
+    .perms-box {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 16px;
+      padding: 12px;
+      background: #f9fafb;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .perms-box label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
     .staff-item {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 10px 12px;
+      padding: 12px 14px;
       border: 1px solid var(--border);
-      border-radius: 8px;
-      margin-top: 8px;
+      border-radius: 10px;
+      margin-top: 10px;
       background: #fafafa;
-      gap: 10px;
+      gap: 12px;
       flex-wrap: wrap;
     }
-    .msg { margin-top: 10px; font-size: 14px; }
+
+    .toggle-btn {
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    .msg {
+      margin-top: 12px;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .muted {
+      color: var(--text-muted);
+    }
+
     @media (max-width: 768px) {
-      .app-layout.active { flex-direction: column; }
-      .sidebar { width: 100%; }
+      .app-layout.active {
+        flex-direction: column;
+      }
+
+      .sidebar {
+        width: 100%;
+      }
     }
   </style>
 </head>
@@ -125,57 +233,70 @@
   <!-- شاشة تسجيل الدخول -->
   <div id="loginView" class="login-wrap">
     <div class="card login-card">
-      <h2 style="margin-top:0">تسجيل الدخول</h2>
-      <p style="color:#4b5563;font-size:14px">صيدلية زين الخصيب — نظام الإدارة</p>
+      <h2 style="margin: 0 0 6px;">تسجيل الدخول</h2>
+      <p class="muted" style="margin: 0 0 18px; font-size: 14px;">
+        صيدلية زين الخصيب — أبي الخصيب، العوجة
+      </p>
       <form id="loginForm">
-        <div class="form-grid" style="grid-template-columns:1fr">
+        <div class="form-grid" style="grid-template-columns: 1fr;">
           <input type="email" id="loginEmail" placeholder="البريد الإلكتروني" required />
           <input type="password" id="loginPassword" placeholder="كلمة المرور" required />
-          <button type="submit" class="primary">دخول</button>
+          <button type="submit" id="loginBtn" class="primary">دخول</button>
         </div>
       </form>
-      <div id="loginMsg" class="msg" style="color:#b91c1c"></div>
+      <div id="loginMsg" class="msg" style="color: #b91c1c;"></div>
     </div>
   </div>
 
-  <!-- الواجهة الرئيسية بعد الدخول -->
+  <!-- الواجهة الرئيسية بعد تسجيل الدخول -->
   <div id="appLayout" class="app-layout">
     <aside class="sidebar">
       <div class="brand">صيدلية زين الخصيب</div>
+      <div class="sub-brand">نظام الإدارة والصلاحيات</div>
       <div id="currentUserBadge" class="user-badge">جاري التحميل...</div>
 
-      <button class="nav-btn active" data-section="sec-dashboard" data-perm="view_dashboard">الرئيسية</button>
-      <button class="nav-btn" data-section="sec-inventory" data-perm="view_inventory">الأدوية والمخزون</button>
-      <button class="nav-btn" data-section="sec-sales" data-perm="create_sales">المبيعات والمرتجعات</button>
-      <button class="nav-btn" data-section="sec-accounts" data-perm="view_accounts">الحسابات والسندات</button>
-      <button class="nav-btn" data-section="sec-users" data-perm="manage_users">الموظفون والصلاحيات</button>
+      <button class="nav-btn active" data-section="sec-dashboard" data-perm="view_dashboard">
+        الرئيسية / لوحة القيادة
+      </button>
+      <button class="nav-btn" data-section="sec-inventory" data-perm="view_inventory">
+        الأدوية والمخزون
+      </button>
+      <button class="nav-btn" data-section="sec-sales" data-perm="create_sales">
+        المبيعات والمرتجعات
+      </button>
+      <button class="nav-btn" data-section="sec-accounts" data-perm="view_accounts">
+        الحسابات والسندات
+      </button>
+      <button class="nav-btn" data-section="sec-users" data-perm="manage_users">
+        الموظفون والصلاحيات
+      </button>
 
       <button id="logoutBtn" class="logout-btn">تسجيل الخروج</button>
     </aside>
 
     <main class="content">
       <section id="sec-dashboard" class="section active card">
-        <h2>لوحة القيادة</h2>
-        <p>مرحباً بك في نظام إدارة الصيدلية. اختر قسماً من القائمة الجانبية للبدء.</p>
+        <h2 style="margin-top: 0;">لوحة القيادة</h2>
+        <p class="muted">مرحباً بك في نظام إدارة صيدلية زين الخصيب. اختر قسماً من القائمة الجانبية للبدء.</p>
       </section>
 
       <section id="sec-inventory" class="section card">
-        <h2>الأدوية والمخزون</h2>
-        <p>إدارة الأصناف الدوائية، الكميات، تواريخ الصلاحية، والجرد.</p>
+        <h2 style="margin-top: 0;">الأدوية والمخزون</h2>
+        <p class="muted">إدارة الأصناف الدوائية، الكميات، تواريخ الصلاحية، والجرد.</p>
       </section>
 
       <section id="sec-sales" class="section card">
-        <h2>المبيعات والمرتجعات</h2>
-        <p>تسجيل فواتير البيع والمرتجعات وإصدار الإيصالات.</p>
+        <h2 style="margin-top: 0;">المبيعات والمرتجعات</h2>
+        <p class="muted">تسجيل فواتير البيع والمرتجعات وإصدار الإيصالات.</p>
       </section>
 
       <section id="sec-accounts" class="section card">
-        <h2>الحسابات والسندات</h2>
-        <p>متابعة الحسابات، سندات القبض والصرف، والاستعلامات المالية.</p>
+        <h2 style="margin-top: 0;">الحسابات والسندات</h2>
+        <p class="muted">متابعة الحسابات، سندات القبض والصرف، والاستعلامات المالية.</p>
       </section>
 
       <section id="sec-users" class="section card">
-        <h2>إنشاء حساب موظف وتحديد الصلاحيات</h2>
+        <h2 style="margin-top: 0;">إنشاء حساب موظف وتحديد الصلاحيات</h2>
         <form id="createStaffForm">
           <div class="form-grid">
             <input type="text" id="staffName" placeholder="اسم الموظف" required />
@@ -202,38 +323,122 @@
         </form>
 
         <div id="staffMsg" class="msg"></div>
-        <h3 style="margin-top:24px">قائمة الموظفين والحسابات</h3>
+        <h3 style="margin-top: 24px;">قائمة الموظفين والحسابات</h3>
         <div id="staffList"></div>
       </section>
     </main>
   </div>
 
   <script type="module">
+    import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
     import {
-      loginStaff,
-      logoutStaff,
-      observeAuthSession,
-      applySidebarPermissions,
-      hasPermission,
-      ROLE_PRESETS
-    } from "./js/auth.js";
+      getAuth,
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
     import {
-      createStaffAccount,
-      listStaffAccounts,
-      updateStaffPermissions
-    } from "./js/users-admin.js";
+      getFirestore,
+      doc,
+      getDoc,
+      setDoc,
+      updateDoc,
+      collection,
+      getDocs,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDn3qX91pRR1DT5ZFFsDSScQrgGsBhP0T4",
+      authDomain: "pharmacy-system-76e9b.firebaseapp.com",
+      projectId: "pharmacy-system-76e9b",
+      storageBucket: "pharmacy-system-76e9b.firebasestorage.app",
+      messagingSenderId: "968888709932",
+      appId: "1:968888709932:web:caa0501f090d62f0cd3289"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const ROLE_PRESETS = {
+      admin: [
+        "view_dashboard",
+        "view_inventory",
+        "edit_inventory",
+        "create_sales",
+        "process_returns",
+        "view_accounts",
+        "manage_vouchers",
+        "manage_users"
+      ],
+      pharmacist: [
+        "view_dashboard",
+        "view_inventory",
+        "edit_inventory",
+        "create_sales",
+        "process_returns"
+      ],
+      cashier: [
+        "view_dashboard",
+        "view_inventory",
+        "create_sales",
+        "process_returns"
+      ],
+      accountant: [
+        "view_dashboard",
+        "view_inventory",
+        "view_accounts",
+        "manage_vouchers"
+      ]
+    };
 
     const loginView = document.getElementById("loginView");
     const appLayout = document.getElementById("appLayout");
     const loginForm = document.getElementById("loginForm");
+    const loginBtn = document.getElementById("loginBtn");
     const loginMsg = document.getElementById("loginMsg");
     const logoutBtn = document.getElementById("logoutBtn");
+    const currentUserBadge = document.getElementById("currentUserBadge");
     const createStaffForm = document.getElementById("createStaffForm");
     const staffRoleSelect = document.getElementById("staffRole");
     const staffMsg = document.getElementById("staffMsg");
     const staffList = document.getElementById("staffList");
 
     let currentUser = null;
+
+    function hasPermission(userProfile, permissionKey) {
+      if (!userProfile || !userProfile.active) return false;
+      if (userProfile.role === "admin") return true;
+      return Array.isArray(userProfile.permissions) && userProfile.permissions.includes(permissionKey);
+    }
+
+    function applyPermissionsToUI(userProfile) {
+      const roleMap = {
+        admin: "مدير النظام",
+        pharmacist: "صيدلي",
+        cashier: "مبيعات / كاشير",
+        accountant: "محاسب"
+      };
+      const roleLabel = roleMap[userProfile.role] || userProfile.role;
+      currentUserBadge.textContent = `${userProfile.name || userProfile.email} — ${roleLabel}`;
+
+      document.querySelectorAll(".nav-btn").forEach((btn) => {
+        const needed = btn.dataset.perm;
+        btn.hidden = !hasPermission(userProfile, needed);
+      });
+    }
+
+    function openSection(sectionId, permKey) {
+      if (!hasPermission(currentUser, permKey)) return;
+      document.querySelectorAll(".nav-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.section === sectionId);
+      });
+      document.querySelectorAll(".section").forEach((sec) => {
+        sec.classList.toggle("active", sec.id === sectionId);
+      });
+    }
 
     function syncCheckboxesWithRole(role) {
       const preset = ROLE_PRESETS[role] || [];
@@ -247,16 +452,6 @@
     });
     syncCheckboxesWithRole(staffRoleSelect.value);
 
-    function openSection(sectionId, permKey) {
-      if (!hasPermission(currentUser, permKey)) return;
-      document.querySelectorAll(".nav-btn").forEach((btn) => {
-        btn.classList.toggle("active", btn.dataset.section === sectionId);
-      });
-      document.querySelectorAll(".section").forEach((sec) => {
-        sec.classList.toggle("active", sec.id === sectionId);
-      });
-    }
-
     document.querySelectorAll(".nav-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         openSection(btn.dataset.section, btn.dataset.perm);
@@ -269,61 +464,112 @@
     loginForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       loginMsg.textContent = "";
+      loginBtn.disabled = true;
+      loginBtn.textContent = "جاري التحقق...";
+
+      const email = document.getElementById("loginEmail").value.trim();
+      const password = document.getElementById("loginPassword").value;
+
       try {
-        await loginStaff(
-          document.getElementById("loginEmail").value,
-          document.getElementById("loginPassword").value
-        );
+        const cred = await signInWithEmailAndPassword(auth, email, password);
+        const snap = await getDoc(doc(db, "users", cred.user.uid));
+
+        if (!snap.exists()) {
+          await signOut(auth);
+          loginMsg.textContent = "تم تسجيل الدخول لكن لا يوجد ملف مستخدم في مجموعة users بمعرف UID مطابق.";
+          return;
+        }
+
+        const data = snap.data();
+        if (!data.active) {
+          await signOut(auth);
+          loginMsg.textContent = "هذا الحساب موقوف حالياً.";
+        }
       } catch (err) {
-        loginMsg.textContent = err.message || "تعذر تسجيل الدخول.";
+        loginMsg.textContent = err.message || "فشل تسجيل الدخول. تحقق من البريد وكلمة المرور.";
+      } finally {
+        loginBtn.disabled = false;
+        loginBtn.textContent = "دخول";
       }
     });
 
     logoutBtn.addEventListener("click", async () => {
-      await logoutStaff();
+      await signOut(auth);
     });
 
     async function renderStaffList() {
       if (!hasPermission(currentUser, "manage_users")) return;
-      staffList.innerHTML = "جاري تحميل الموظفين...";
-      const users = await listStaffAccounts(currentUser);
-      staffList.innerHTML = "";
+      staffList.innerHTML = "جاري تحميل قائمة الحسابات...";
 
-      users.forEach((u) => {
-        const row = document.createElement("div");
-        row.className = "staff-item";
-        row.innerHTML = `
-          <div>
-            <strong>${u.name || "بدون اسم"}</strong> — <span>${u.email || ""}</span><br/>
-            <small>الدور: ${u.role || "-"} | الحالة: ${u.active ? "نشط" : "موقوف"} | الصلاحيات: ${(u.permissions || []).join(", ")}</small>
-          </div>
-          <button type="button" class="toggle-active-btn">${u.active ? "إيقاف الحساب" : "تفعيل الحساب"}</button>
-        `;
-        row.querySelector(".toggle-active-btn").addEventListener("click", async () => {
-          await updateStaffPermissions(currentUser, u.id, { active: !u.active });
-          renderStaffList();
+      try {
+        const snap = await getDocs(collection(db, "users"));
+        staffList.innerHTML = "";
+
+        snap.forEach((docSnap) => {
+          const u = { id: docSnap.id, ...docSnap.data() };
+          const row = document.createElement("div");
+          row.className = "staff-item";
+          row.innerHTML = `
+            <div>
+              <strong>${u.name || "بدون اسم"}</strong> — <span>${u.email || ""}</span><br/>
+              <small class="muted">
+                الدور: ${u.role || "-"} | الحالة: ${u.active ? "نشط" : "موقوف"} |
+                الصلاحيات: ${(u.permissions || []).join(", ")}
+              </small>
+            </div>
+            <button type="button" class="toggle-btn">
+              ${u.active ? "إيقاف الحساب" : "تفعيل الحساب"}
+            </button>
+          `;
+
+          row.querySelector(".toggle-btn").addEventListener("click", async () => {
+            await updateDoc(doc(db, "users", u.id), {
+              active: !u.active,
+              updatedAt: serverTimestamp()
+            });
+            renderStaffList();
+          });
+
+          staffList.appendChild(row);
         });
-        staffList.appendChild(row);
-      });
+      } catch (err) {
+        staffList.textContent = "تعذر جلب المستخدمين: " + (err.message || "");
+      }
     }
 
     createStaffForm.addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (!hasPermission(currentUser, "manage_users")) {
+        staffMsg.style.color = "#b91c1c";
+        staffMsg.textContent = "هذه الصلاحية مخصصة للمدير فقط.";
+        return;
+      }
+
+      const name = document.getElementById("staffName").value.trim();
+      const email = document.getElementById("staffEmail").value.trim().toLowerCase();
+      const password = document.getElementById("staffPassword").value;
+      const role = staffRoleSelect.value;
+      const permissions = [...document.querySelectorAll('input[name="perm"]:checked')].map((cb) => cb.value);
+
       staffMsg.style.color = "#15803d";
       staffMsg.textContent = "جاري إنشاء الحساب...";
 
-      const permissions = [
-        ...document.querySelectorAll('input[name="perm"]:checked')
-      ].map((cb) => cb.value);
+      const secondaryApp = initializeApp(app.options, `Secondary-${Date.now()}`);
+      const secondaryAuth = getAuth(secondaryApp);
 
       try {
-        await createStaffAccount(currentUser, {
-          name: document.getElementById("staffName").value,
-          email: document.getElementById("staffEmail").value,
-          password: document.getElementById("staffPassword").value,
-          role: staffRoleSelect.value,
-          permissions
+        const cred = await createUserWithEmailAndPassword(secondaryAuth, email, password);
+        await setDoc(doc(db, "users", cred.user.uid), {
+          name,
+          email,
+          role,
+          active: true,
+          permissions,
+          createdBy: currentUser.uid,
+          createdAt: serverTimestamp()
         });
+        await signOut(secondaryAuth);
+
         staffMsg.style.color = "#15803d";
         staffMsg.textContent = "تم إنشاء حساب الموظف وحفظ صلاحياته بنجاح.";
         createStaffForm.reset();
@@ -332,20 +578,49 @@
       } catch (err) {
         staffMsg.style.color = "#b91c1c";
         staffMsg.textContent = err.message || "حدث خطأ أثناء إنشاء الحساب.";
+      } finally {
+        await deleteApp(secondaryApp);
       }
     });
 
-    observeAuthSession((profile) => {
-      currentUser = profile;
-      if (!profile) {
+    onAuthStateChanged(auth, async (firebaseUser) => {
+      if (!firebaseUser) {
+        currentUser = null;
         appLayout.classList.remove("active");
         loginView.style.display = "grid";
         return;
       }
 
+      const snap = await getDoc(doc(db, "users", firebaseUser.uid));
+      if (!snap.exists()) {
+        currentUser = null;
+        appLayout.classList.remove("active");
+        loginView.style.display = "grid";
+        loginMsg.textContent = "الحساب مسجل في Authentication ولكن مستند الصلاحيات غير موجود في Firestore.";
+        return;
+      }
+
+      const data = snap.data();
+      if (!data.active) {
+        currentUser = null;
+        appLayout.classList.remove("active");
+        loginView.style.display = "grid";
+        loginMsg.textContent = "هذا الحساب موقوف حالياً.";
+        return;
+      }
+
+      currentUser = {
+        uid: firebaseUser.uid,
+        name: data.name || "",
+        email: data.email || firebaseUser.email || "",
+        role: data.role || "cashier",
+        active: Boolean(data.active),
+        permissions: Array.isArray(data.permissions) ? data.permissions : []
+      };
+
       loginView.style.display = "none";
       appLayout.classList.add("active");
-      applySidebarPermissions(profile, document);
+      applyPermissionsToUI(currentUser);
 
       const firstAllowed = [...document.querySelectorAll(".nav-btn")].find((btn) => !btn.hidden);
       if (firstAllowed) {
