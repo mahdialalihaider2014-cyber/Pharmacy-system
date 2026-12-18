@@ -69,6 +69,9 @@
   .chips { display:flex; gap:8px; flex-wrap:wrap; }
   .chip { border:1px solid var(--bd); background:#fff; padding:7px 12px; border-radius:9px; cursor:pointer; font:600 13px inherit; font-family:inherit; }
   .chip.active { background:var(--g); color:#fff; border-color:var(--g); }
+  #toast { position:fixed; bottom:18px; left:50%; transform:translateX(-50%); padding:12px 20px; border-radius:12px; color:#fff; font-weight:700; z-index:200; box-shadow:0 8px 24px rgba(0,0,0,.3); display:none; max-width:92vw; }
+  #toast.ok { background:#15803d; } #toast.err { background:#b91c1c; }
+  .profit-pos { color:#15803d; font-weight:800; }
   .hint { font-size:12px; color:var(--mut); margin:4px 0 10px; }
 </style>
 </head>
@@ -87,6 +90,7 @@
 </div>
 
 <!-- التطبيق -->
+<div id="toast"></div>
 <div id="app" class="hidden">
   <div class="topbar">
     <b>صيدلية زين الخصيب</b>
@@ -138,10 +142,11 @@
           <label class="f">سعر الشراء (للعبوة)<input id="purCost" type="number" min="0" step="any" /></label>
           <label class="f">سعر البيع (للعبوة)<input id="purSell" type="number" min="0" step="any" /></label>
           <label class="f">الاكسباير<input id="purExpiry" type="date" /></label>
-          <label class="f">التعبئة (عدد الوحدات بالعبوة)<input id="purPack" type="number" min="1" step="any" value="1" /></label>
-          <label class="f">الرصيد الحالي (مفرد)<input id="purCurrent" readonly value="0" tabindex="-1" /></label>
+          <label class="f">التعبئة (عدد الأشرطة بالعبوة)<input id="purPack" type="number" min="1" step="any" value="1" /></label>
+          <label class="f">الرصيد الحالي (عبوات)<input id="purCurrent" readonly value="0" tabindex="-1" /></label>
           <label class="f">الرصيد المضاف (عبوات)<input id="purAdd" type="number" min="0" step="any" data-click="purAddBtn" /></label>
         </div>
+        <div class="total" id="purCalc" style="margin-top:0">—</div>
         <div class="row">
           <button class="btn" id="purAddBtn">إضافة للقائمة</button>
           <span class="muted" id="purHint"></span>
@@ -150,11 +155,11 @@
       </div>
       <div class="tw">
         <table>
-          <thead><tr><th>المنتج</th><th>الشراء</th><th>البيع</th><th>الاكسباير</th><th>التعبئة</th><th>عبوات مضافة</th><th>الوحدات</th><th>الإجمالي</th><th></th></tr></thead>
-          <tbody id="purBody"><tr><td colspan="9" class="muted">القائمة فارغة.</td></tr></tbody>
+          <thead><tr><th>المنتج</th><th>الشراء</th><th>البيع</th><th>الاكسباير</th><th>التعبئة</th><th>عبوات مضافة</th><th>إجمالي الشراء</th><th>الربح</th><th>النسبة</th><th></th></tr></thead>
+          <tbody id="purBody"><tr><td colspan="10" class="muted">القائمة فارغة.</td></tr></tbody>
         </table>
       </div>
-      <div class="total"><span>إجمالي الشراء: <b class="n" id="purTotal">0</b></span></div>
+      <div class="total"><span>إجمالي الشراء: <b class="n" id="purTotal">0</b></span><span>إجمالي البيع: <b class="n" id="purTotalSell">0</b></span><span>إجمالي الربح: <b class="n" id="purTotalProfit">0</b></span><span>النسبة: <b class="n" id="purTotalPct">0%</b></span></div>
       <div class="row">
         <button class="btn" id="purSaveBtn">اعتماد الشراء وإضافة الرصيد</button>
         <button class="btn sec" id="purClearBtn">تفريغ القائمة</button>
@@ -169,7 +174,7 @@
       <button id="qNoop" class="hidden" tabindex="-1"></button>
       <div class="tw">
         <table>
-          <thead><tr><th>المنتج</th><th>الباركود</th><th>الرصيد (مفرد)</th><th>الرصيد (عبوات)</th><th>سعر البيع</th><th>الاكسباير</th></tr></thead>
+          <thead><tr><th>المنتج</th><th>الباركود</th><th>الرصيد (عبوات)</th><th>الرصيد (أشرطة)</th><th>سعر البيع</th><th>الاكسباير</th></tr></thead>
           <tbody id="qBody"><tr><td colspan="6" class="muted">اكتب للبحث...</td></tr></tbody>
         </table>
       </div>
@@ -183,6 +188,7 @@
         <div class="stat"><div class="l">قيمة الشراء</div><div class="v" id="stCost">0</div></div>
         <div class="stat"><div class="l">قيمة البيع</div><div class="v" id="stSell">0</div></div>
         <div class="stat"><div class="l">الربح المتوقع</div><div class="v" id="stProfit">0</div></div>
+        <div class="stat"><div class="l">نسبة الربح</div><div class="v" id="stPct">0%</div></div>
       </div>
       <div class="row">
         <input id="stSearch" placeholder="بحث بالاسم أو الباركود..." style="max-width:320px" />
@@ -195,8 +201,8 @@
       </div>
       <div class="tw">
         <table>
-          <thead><tr><th>المنتج</th><th>الباركود</th><th>سعر الشراء</th><th>سعر البيع</th><th>التعبئة</th><th>الرصيد (مفرد)</th><th>عبوات</th><th>الاكسباير</th><th>الحالة</th><th></th></tr></thead>
-          <tbody id="stBody"><tr><td colspan="10" class="muted">جاري التحميل...</td></tr></tbody>
+          <thead><tr><th>المنتج</th><th>الباركود</th><th>سعر الشراء</th><th>سعر البيع</th><th>التعبئة</th><th>الرصيد (عبوات)</th><th>أشرطة</th><th>ربح المنتج</th><th>النسبة</th><th>الاكسباير</th><th>الحالة</th><th></th></tr></thead>
+          <tbody id="stBody"><tr><td colspan="12" class="muted">جاري التحميل...</td></tr></tbody>
         </table>
       </div>
       <div id="stMsg" class="msg"></div>
@@ -228,14 +234,20 @@ const fmt = (n) => Number(n || 0).toLocaleString("en-US", { maximumFractionDigit
 const todayISO = () => new Date().toISOString().slice(0, 10);
 const genNo = (p) => `${p}-${new Date().toISOString().replace(/[-:T.Z]/g, "").slice(2, 12)}-${Math.floor(100 + Math.random() * 900)}`;
 const pack = (p) => Math.max(Number(p.packSize) || 1, 0.0001);
-function msg(el, text, ok) { el.textContent = text; el.className = "msg " + (text ? (ok ? "ok" : "err") : ""); }
+let toastT;
+function toast(text, ok) {
+  const t = $("toast");
+  t.textContent = text; t.className = ok ? "ok" : "err"; t.style.display = "block";
+  clearTimeout(toastT); toastT = setTimeout(() => (t.style.display = "none"), 3800);
+}
+function msg(el, text, ok) { el.textContent = text; el.className = "msg " + (text ? (ok ? "ok" : "err") : ""); if (text) toast(text, ok); }
+const pct = (profit, base) => (base > 0 ? (profit / base) * 100 : 0);
+const pctTxt = (x) => `${(Math.round(x * 10) / 10).toLocaleString("en-US")}%`;
+const r6 = (n) => Math.round(n * 1e6) / 1e6;
 function expDays(exp) { return exp ? (new Date(exp) - new Date()) / 864e5 : 9999; }
 function packsText(p) {
-  const q = Number(p.qty || 0), ps = pack(p);
-  if (ps === 1) return fmt(q);
-  const full = Math.floor(q / ps + 1e-9);
-  const rem = Math.round((q - full * ps) * 100) / 100;
-  return `${fmt(full)}${rem ? " + " + fmt(rem) + " مفرد" : ""}`;
+  const ps = pack(p);
+  return ps === 1 ? "—" : fmt(Number(p.qty || 0) * ps);
 }
 function statusBadge(p) {
   if (Number(p.qty || 0) <= 0) return `<span class="badge b-bad">نافد</span>`;
@@ -288,7 +300,7 @@ function attachSearch(inp, listEl, onPick, onNone) {
     listEl.classList.add("open");
   };
   const paint = () => {
-    listEl.innerHTML = items.map((p, i) => `<div data-i="${i}" class="${i === hi ? "hi" : ""}"><b>${esc(p.tradeName)}</b> <small class="muted">${esc(p.barcode || "")} · رصيد: ${fmt(p.qty)} · بيع: ${fmt(p.sellPrice)}</small></div>`).join("");
+    listEl.innerHTML = items.map((p, i) => `<div data-i="${i}" class="${i === hi ? "hi" : ""}"><b>${esc(p.tradeName)}</b> <small class="muted">${esc(p.barcode || "")} · رصيد: ${fmt(p.qty)} عبوة · بيع: ${fmt(p.sellPrice)}</small></div>`).join("");
   };
   const pick = (p) => { inp.value = ""; close(); onPick(p); };
   inp.addEventListener("input", render);
@@ -356,7 +368,7 @@ document.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () 
 
 /* ================= البيع ================= */
 let saleLines = [];
-const lineUnits = (l) => Number(l.qty || 0) * (l.mode === "pack" ? Number(l.packSize || 1) : 1);
+const lineUnits = (l) => Number(l.qty || 0) * (l.mode === "pack" ? 1 : 1 / Number(l.packSize || 1));
 const defaultPrice = (p, mode) => mode === "pack" ? Number(p.sellPrice || 0) : Number(p.sellPrice || 0) / pack(p);
 
 function renderSale(keepFocus) {
@@ -374,14 +386,14 @@ function renderSale(keepFocus) {
     const tr = document.createElement("tr");
     tr.dataset.i = i;
     tr.innerHTML = `
-      <td><strong>${esc(l.name)}</strong><br><small class="muted">${esc(l.barcode || "")} · المتوفر: ${p ? fmt(p.qty) : "—"} مفرد</small></td>
+      <td><strong>${esc(l.name)}</strong><br><small class="muted">${esc(l.barcode || "")} · المتوفر: ${p ? fmt(p.qty) : "—"} عبوة</small></td>
       <td><input type="number" data-c="q" min="0" step="any" value="${l.qty}" /></td>
       <td><input type="number" data-c="p" min="0" step="any" value="${Math.round(l.price * 100) / 100}" data-focus="saleSearch" /></td>
-      <td><select data-c="m" ${Number(l.packSize) === 1 ? "disabled" : ""}><option value="pack" ${l.mode === "pack" ? "selected" : ""}>عبوة${Number(l.packSize) !== 1 ? " (" + l.packSize + ")" : ""}</option><option value="unit" ${l.mode === "unit" ? "selected" : ""}>مفرد</option></select></td>
+      <td><select data-c="m" ${Number(l.packSize) === 1 ? "disabled" : ""}><option value="pack" ${l.mode === "pack" ? "selected" : ""}>عبوة</option><option value="unit" ${l.mode === "unit" ? "selected" : ""}>شريط</option></select></td>
       <td class="lt">${fmt(l.price * l.qty)}</td>
       <td><button type="button" class="btn red sm" data-c="d" tabindex="-1">حذف</button></td>`;
     const q = tr.querySelector('[data-c="q"]'), pr = tr.querySelector('[data-c="p"]'), m = tr.querySelector('[data-c="m"]');
-    const check = () => { q.classList.toggle("over", !p || lineUnits(l) > Number(p.qty || 0) + 1e-9); };
+    const check = () => { q.classList.toggle("over", !p || lineUnits(l) > Number(p.qty || 0) + 1e-6); };
     check();
     q.addEventListener("input", () => { l.qty = Number(q.value) || 0; tr.querySelector(".lt").textContent = fmt(l.price * l.qty); check(); updateSaleTotals(); });
     pr.addEventListener("input", () => { l.price = Number(pr.value) || 0; tr.querySelector(".lt").textContent = fmt(l.price * l.qty); updateSaleTotals(); });
@@ -415,11 +427,14 @@ attachSearch($("saleSearch"), $("saleList"), (p) => {
   if (idx >= 0) {
     const l = saleLines[idx];
     l.qty = Number(l.qty) + 1;
-    if (lineUnits(l) > Number(p.qty)) { l.qty -= 1; msg(m, `لا يوجد رصيد كافٍ من "${p.tradeName}" (المتوفر ${fmt(p.qty)} مفرد).`, false); }
+    if (lineUnits(l) > Number(p.qty) + 1e-6) { l.qty -= 1; msg(m, `لا يوجد رصيد كافٍ من "${p.tradeName}" (المتوفر ${fmt(p.qty)} عبوة).`, false); }
   } else {
     saleLines.push({ id: p.id, name: p.tradeName, barcode: p.barcode || "", packSize: pack(p), mode: "pack", qty: 1, price: defaultPrice(p, "pack") });
     idx = saleLines.length - 1;
-    if (lineUnits(saleLines[idx]) > Number(p.qty)) { saleLines[idx].mode = "unit"; saleLines[idx].price = defaultPrice(p, "unit"); }
+    if (lineUnits(saleLines[idx]) > Number(p.qty) + 1e-6) {
+      if (pack(p) > 1) { saleLines[idx].mode = "unit"; saleLines[idx].price = defaultPrice(p, "unit"); }
+      else { saleLines.pop(); msg(m, `رصيد "${p.tradeName}" غير كافٍ.`, false); renderSale(); return; }
+    }
   }
   renderSale();
   const q = $("saleBody").querySelector(`tr[data-i="${idx}"] [data-c="q"]`);
@@ -446,10 +461,10 @@ $("saleSaveBtn").addEventListener("click", async () => {
         const s = await tx.get(ref);
         if (!s.exists()) throw new Error("منتج محذوف من المخزون.");
         const cur = Number(s.data().qty || 0);
-        if (cur + 1e-9 < units) throw new Error(`رصيد غير كافٍ: ${s.data().tradeName} (المتوفر ${fmt(cur)})`);
+        if (cur + 1e-6 < units) throw new Error(`رصيد غير كافٍ: ${s.data().tradeName} (المتوفر ${fmt(cur)} عبوة)`);
         snaps.push({ ref, cur, units });
       }
-      snaps.forEach((x) => tx.update(x.ref, { qty: Math.round((x.cur - x.units) * 10000) / 10000, updatedAt: serverTimestamp() }));
+      snaps.forEach((x) => tx.update(x.ref, { qty: r6(x.cur - x.units), updatedAt: serverTimestamp() }));
       tx.set(doc(collection(db, "sales")), { listNo: no, listDate: todayISO(), type: "sale", items, totalAmount: total, createdAt: serverTimestamp() });
     });
     msg(m, `تم اعتماد القائمة ${no} — الإجمالي: ${fmt(total)}`, true);
@@ -480,10 +495,16 @@ function fillPurchaseForm(p) {
 }
 function updatePurHint() {
   const cur = Number((P.cur.value || "0").replace(/,/g, "")) || 0;
-  const added = (Number(P.add.value) || 0) * (Number(P.pack.value) || 1);
-  $("purHint").textContent = added ? `الرصيد بعد الإضافة: ${fmt(cur + added)} مفرد` : "";
+  const added = Number(P.add.value) || 0;
+  $("purHint").textContent = added ? `الرصيد بعد الإضافة: ${fmt(cur + added)} عبوة` : "";
+  const cost = Number(P.cost.value) || 0, sell = Number(P.sell.value) || 0;
+  if (P.cost.value === "" && P.sell.value === "") { $("purCalc").textContent = "—"; return; }
+  const n = added || 1;
+  const prof = (sell - cost) * n;
+  $("purCalc").innerHTML = `<span>ربح العبوة: <b class="n">${fmt(sell - cost)}</b></span><span>النسبة: <b class="n">${pctTxt(pct(sell - cost, cost))}</b></span>` +
+    (added ? `<span>إجمالي الشراء: <b>${fmt(cost * added)}</b></span><span>إجمالي الربح: <b class="n">${fmt(prof)}</b></span>` : "");
 }
-["purAdd", "purPack"].forEach((id) => $(id).addEventListener("input", updatePurHint));
+["purAdd", "purPack", "purCost", "purSell"].forEach((id) => $(id).addEventListener("input", updatePurHint));
 
 attachSearch($("purSearch"), $("purList"), fillPurchaseForm, (text) => {
   clearPurForm();
@@ -493,29 +514,41 @@ attachSearch($("purSearch"), $("purList"), fillPurchaseForm, (text) => {
 
 function clearPurForm() {
   ["id", "bc", "name", "cost", "sell", "exp", "add"].forEach((k) => (P[k].value = ""));
-  P.pack.value = 1; P.cur.value = "0"; $("purHint").textContent = "";
+  P.pack.value = 1; P.cur.value = "0"; $("purHint").textContent = ""; $("purCalc").textContent = "—";
 }
 
+function calcPur(l) {
+  const tc = l.cost * l.packs, ts = l.sell * l.packs;
+  return { tc, ts, pr: ts - tc, pc: pct(l.sell - l.cost, l.cost) };
+}
+function updatePurTotals() {
+  let tc = 0, ts = 0;
+  purLines.forEach((l) => { const c = calcPur(l); tc += c.tc; ts += c.ts; });
+  $("purTotal").textContent = fmt(tc);
+  $("purTotalSell").textContent = fmt(ts);
+  $("purTotalProfit").textContent = fmt(ts - tc);
+  $("purTotalPct").textContent = pctTxt(pct(ts - tc, tc));
+}
 function renderPur() {
   const body = $("purBody");
-  if (!purLines.length) { body.innerHTML = `<tr><td colspan="9" class="muted">القائمة فارغة.</td></tr>`; $("purTotal").textContent = "0"; return; }
+  if (!purLines.length) { body.innerHTML = `<tr><td colspan="10" class="muted">القائمة فارغة.</td></tr>`; updatePurTotals(); return; }
   body.innerHTML = "";
-  let tot = 0;
   purLines.forEach((l, i) => {
-    tot += l.cost * l.packs;
+    const c = calcPur(l);
     const tr = document.createElement("tr");
     tr.dataset.i = i;
     tr.innerHTML = `
       <td><strong>${esc(l.name)}</strong><br><small class="muted">${esc(l.barcode || "")}${l.id ? "" : " · جديد"}</small></td>
       <td>${fmt(l.cost)}</td><td>${fmt(l.sell)}</td><td>${esc(l.expiry)}</td><td>${fmt(l.packSize)}</td>
       <td><input type="number" min="0" step="any" value="${l.packs}" /></td>
-      <td class="u">${fmt(l.packs * l.packSize)}</td><td class="lt">${fmt(l.cost * l.packs)}</td>
+      <td class="tc">${fmt(c.tc)}</td><td class="pr profit-pos">${fmt(c.pr)}</td><td class="pc">${pctTxt(c.pc)}</td>
       <td><button type="button" class="btn sec sm" data-a="e" tabindex="-1">تعديل</button> <button type="button" class="btn red sm" data-a="d" tabindex="-1">حذف</button></td>`;
     tr.querySelector("input").addEventListener("input", (ev) => {
       l.packs = Number(ev.target.value) || 0;
-      tr.querySelector(".u").textContent = fmt(l.packs * l.packSize);
-      tr.querySelector(".lt").textContent = fmt(l.cost * l.packs);
-      $("purTotal").textContent = fmt(purLines.reduce((s, x) => s + x.cost * x.packs, 0));
+      const k = calcPur(l);
+      tr.querySelector(".tc").textContent = fmt(k.tc);
+      tr.querySelector(".pr").textContent = fmt(k.pr);
+      updatePurTotals();
     });
     tr.querySelector('[data-a="d"]').addEventListener("click", () => { purLines.splice(i, 1); renderPur(); });
     tr.querySelector('[data-a="e"]').addEventListener("click", () => {
@@ -528,7 +561,7 @@ function renderPur() {
     });
     body.appendChild(tr);
   });
-  $("purTotal").textContent = fmt(tot);
+  updatePurTotals();
 }
 
 $("purAddBtn").addEventListener("click", () => {
@@ -571,15 +604,15 @@ $("purSaveBtn").addEventListener("click", async () => {
     const no = genNo("P");
     const batch = writeBatch(db);
     purLines.forEach((l) => {
-      const units = l.packs * l.packSize;
       const data = { tradeName: l.name, barcode: l.barcode, costPrice: l.cost, sellPrice: l.sell, expiry: l.expiry, packSize: l.packSize, updatedAt: serverTimestamp() };
-      if (l.id) batch.update(doc(db, "inventory", l.id), { ...data, qty: increment(units) });
-      else batch.set(doc(collection(db, "inventory")), { ...data, qty: units, createdAt: serverTimestamp() });
+      if (l.id) batch.update(doc(db, "inventory", l.id), { ...data, qty: increment(l.packs) });
+      else batch.set(doc(collection(db, "inventory")), { ...data, qty: l.packs, createdAt: serverTimestamp() });
     });
     const total = purLines.reduce((s, l) => s + l.cost * l.packs, 0);
+    const totalSell = purLines.reduce((s, l) => s + l.sell * l.packs, 0);
     batch.set(doc(collection(db, "purchases")), {
-      listNo: no, listDate: todayISO(), totalCost: total, createdAt: serverTimestamp(),
-      items: purLines.map((l) => ({ drugId: l.id || "", tradeName: l.name, barcode: l.barcode, costPrice: l.cost, sellPrice: l.sell, expiry: l.expiry, packSize: l.packSize, packs: l.packs, units: l.packs * l.packSize }))
+      listNo: no, listDate: todayISO(), totalCost: total, totalSell, totalProfit: totalSell - total, profitPct: pct(totalSell - total, total), createdAt: serverTimestamp(),
+      items: purLines.map((l) => ({ drugId: l.id || "", tradeName: l.name, barcode: l.barcode, costPrice: l.cost, sellPrice: l.sell, expiry: l.expiry, packSize: l.packSize, packs: l.packs, profit: (l.sell - l.cost) * l.packs, profitPct: pct(l.sell - l.cost, l.cost) }))
     });
     await batch.commit();
     msg(m, `تم اعتماد قائمة الشراء ${no} — الإجمالي: ${fmt(total)}`, true);
@@ -587,7 +620,7 @@ $("purSaveBtn").addEventListener("click", async () => {
     renderPur();
     $("purSearch").focus();
   } catch (err) {
-    msg(m, err.message || "فشل الحفظ.", false);
+    msg(m, (err.code ? err.code + " — " : "") + (err.message || "فشل الحفظ."), false);
   } finally { btn.disabled = false; }
 });
 
@@ -601,7 +634,7 @@ function renderQuery() {
   body.innerHTML = list.map((p) => `
     <tr><td><strong>${esc(p.tradeName)}</strong></td><td>${esc(p.barcode || "—")}</td>
     <td><strong>${fmt(p.qty)}</strong></td><td>${packsText(p)}</td>
-    <td>${fmt(p.sellPrice)}${pack(p) !== 1 ? `<br><small class="muted">المفرد: ${fmt(Number(p.sellPrice) / pack(p))}</small>` : ""}</td>
+    <td>${fmt(p.sellPrice)}${pack(p) !== 1 ? `<br><small class="muted">الشريط: ${fmt(Number(p.sellPrice) / pack(p))}</small>` : ""}</td>
     <td>${esc(p.expiry || "—")} ${statusBadge(p)}</td></tr>`).join("");
 }
 $("qSearch").addEventListener("input", renderQuery);
@@ -614,11 +647,12 @@ let stMode = "all";
 function renderStock() {
   const t = $("stSearch").value.trim().toLowerCase();
   let tc = 0, ts = 0;
-  inv.forEach((p) => { const q = Number(p.qty || 0), ps = pack(p); tc += (Number(p.costPrice || 0) / ps) * q; ts += (Number(p.sellPrice || 0) / ps) * q; });
+  inv.forEach((p) => { const q = Number(p.qty || 0); tc += Number(p.costPrice || 0) * q; ts += Number(p.sellPrice || 0) * q; });
   $("stCount").textContent = fmt(inv.length);
   $("stCost").textContent = fmt(tc);
   $("stSell").textContent = fmt(ts);
   $("stProfit").textContent = fmt(ts - tc);
+  $("stPct").textContent = pctTxt(pct(ts - tc, tc));
 
   const list = inv.filter((p) => {
     if (t && !(String(p.tradeName || "").toLowerCase().includes(t) || String(p.barcode || "").toLowerCase().includes(t))) return false;
@@ -629,7 +663,7 @@ function renderStock() {
     return true;
   });
   const body = $("stBody");
-  if (!list.length) { body.innerHTML = `<tr><td colspan="10" class="muted">لا توجد مواد.</td></tr>`; return; }
+  if (!list.length) { body.innerHTML = `<tr><td colspan="12" class="muted">لا توجد مواد.</td></tr>`; return; }
   body.innerHTML = "";
   list.forEach((p) => {
     const tr = document.createElement("tr");
@@ -637,10 +671,11 @@ function renderStock() {
       <td><strong>${esc(p.tradeName)}</strong></td><td>${esc(p.barcode || "—")}</td>
       <td>${fmt(p.costPrice)}</td><td>${fmt(p.sellPrice)}</td><td>${fmt(pack(p))}</td>
       <td><strong>${fmt(p.qty)}</strong></td><td>${packsText(p)}</td>
+      <td class="profit-pos">${fmt((Number(p.sellPrice || 0) - Number(p.costPrice || 0)) * Number(p.qty || 0))}</td><td>${pctTxt(pct(Number(p.sellPrice || 0) - Number(p.costPrice || 0), Number(p.costPrice || 0)))}</td>
       <td>${esc(p.expiry || "—")}</td><td>${statusBadge(p)}</td>
       <td><button type="button" class="btn sec sm" data-a="c" tabindex="-1">جرد الرصيد</button> <button type="button" class="btn red sm" data-a="d" tabindex="-1">حذف</button></td>`;
     tr.querySelector('[data-a="c"]').addEventListener("click", async () => {
-      const v = prompt(`الرصيد الفعلي (بالمفرد) للمادة: ${p.tradeName}`, p.qty);
+      const v = prompt(`الرصيد الفعلي (بالعبوات، يقبل كسوراً) للمادة: ${p.tradeName}`, p.qty);
       if (v === null) return;
       const n = Number(v);
       if (Number.isNaN(n) || n < 0) return msg($("stMsg"), "أدخل رقماً صحيحاً.", false);
