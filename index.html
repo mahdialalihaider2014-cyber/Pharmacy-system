@@ -80,6 +80,7 @@
   .mbd.open { display:flex; }
   .modal { background:#fff; border-radius:16px; width:100%; max-width:860px; max-height:90vh; overflow:auto; padding:18px; box-shadow:0 20px 50px rgba(0,0,0,.35); }
   .modal-h { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:10px; flex-wrap:wrap; }
+  .profit-neg { color:#b91c1c; font-weight:800; }
   .hint { font-size:12px; color:var(--mut); margin:4px 0 10px; }
 </style>
 </head>
@@ -123,11 +124,11 @@
       <div class="hint">Enter: التالي &nbsp;|&nbsp; ↑ ↓ : تنقل بين الحقول (وفي قائمة الأسماء: اختيار) &nbsp;|&nbsp; بعد الاختيار تنزل المادة في القائمة وتنتقل لحقل الكمية.</div>
       <div class="tw">
         <table>
-          <thead><tr><th>المنتج</th><th>الكمية</th><th>السعر</th><th>التعبئة</th><th>الإجمالي</th><th></th></tr></thead>
-          <tbody id="saleBody"><tr><td colspan="6" class="muted">القائمة فارغة.</td></tr></tbody>
+          <thead><tr><th>المنتج</th><th>الكمية</th><th>السعر</th><th>التعبئة</th><th>الإجمالي</th><th>الربح</th><th>النسبة</th><th></th></tr></thead>
+          <tbody id="saleBody"><tr><td colspan="8" class="muted">القائمة فارغة.</td></tr></tbody>
         </table>
       </div>
-      <div class="total"><span>الإجمالي: <b class="n" id="saleTotal">0</b></span><span class="muted" id="saleCount"></span></div>
+      <div class="total"><span>الإجمالي: <b class="n" id="saleTotal">0</b></span><span>إجمالي الربح: <b class="n" id="saleProfit">0</b></span><span>النسبة: <b class="n" id="salePct">0%</b></span><span class="muted" id="saleCount"></span></div>
       <div class="row">
         <button class="btn" id="saleSaveBtn">اعتماد البيع وخصم الرصيد</button>
         <button class="btn sec" id="saleClearBtn">تفريغ القائمة</button>
@@ -152,6 +153,8 @@
           <label class="f">سعر البيع (للعبوة)<input id="purSell" type="number" min="0" step="any" /></label>
           <label class="f">الاكسباير<input id="purExpiry" type="date" /></label>
           <label class="f">التعبئة (عدد الأشرطة بالعبوة)<input id="purPack" type="number" min="1" step="any" value="1" /></label>
+          <label class="f">مكان المادة في الصيدلية<input id="purLoc" list="locList" placeholder="مثال: رف 3 / ثلاجة" /></label>
+          <label class="f">أقل كمية (تنبيه النواقص، بالعبوات)<input id="purMin" type="number" min="0" step="any" value="5" /></label>
           <label class="f">الرصيد الحالي (عبوات)<input id="purCurrent" readonly value="0" tabindex="-1" /></label>
           <label class="f">الرصيد المضاف (عبوات)<input id="purAdd" type="number" min="0" step="any" data-click="purAddBtn" /></label>
         </div>
@@ -161,6 +164,7 @@
           <span class="muted" id="purHint"></span>
         </div>
         <input type="hidden" id="purId" />
+        <datalist id="locList"></datalist>
       </div>
       <div class="tw">
         <table>
@@ -183,8 +187,8 @@
       <button id="qNoop" class="hidden" tabindex="-1"></button>
       <div class="tw">
         <table>
-          <thead><tr><th>المنتج</th><th>الباركود</th><th>الرصيد (عبوات)</th><th>الرصيد (أشرطة)</th><th>سعر البيع</th><th>الاكسباير</th></tr></thead>
-          <tbody id="qBody"><tr><td colspan="6" class="muted">اكتب للبحث...</td></tr></tbody>
+          <thead><tr><th>المنتج</th><th>الباركود</th><th>المكان</th><th>الرصيد (عبوات)</th><th>الرصيد (أشرطة)</th><th>سعر البيع</th><th>الاكسباير</th></tr></thead>
+          <tbody id="qBody"><tr><td colspan="7" class="muted">اكتب للبحث...</td></tr></tbody>
         </table>
       </div>
     </section>
@@ -200,18 +204,28 @@
         <div class="stat"><div class="l">نسبة الربح</div><div class="v" id="stPct">0%</div></div>
       </div>
       <div class="row">
-        <input id="stSearch" placeholder="بحث بالاسم أو الباركود..." style="max-width:320px" />
+        <input id="stSearch" placeholder="بحث بالاسم أو الباركود أو المكان..." style="max-width:300px" />
+        <select id="stLoc" style="max-width:180px"><option value="ALL">كل الأماكن</option></select>
+        <input id="stMax" type="number" min="0" step="any" placeholder="الرصيد أقل من أو يساوي..." style="max-width:210px" />
+        <select id="stSort" style="max-width:190px">
+          <option value="none">بدون ترتيب</option>
+          <option value="qty_asc">الرصيد: الأقل أولاً</option>
+          <option value="qty_desc">الرصيد: الأكثر أولاً</option>
+          <option value="loc">حسب المكان</option>
+          <option value="exp">الاكسباير: الأقرب أولاً</option>
+        </select>
         <div class="chips">
           <button class="chip active" data-mode="all">الكل</button>
           <button class="chip" data-mode="expiring">قريب الاكسباير (90 يوم)</button>
           <button class="chip" data-mode="expired">منتهي</button>
+          <button class="chip" data-mode="low">النواقص (≤ أقل كمية)</button>
           <button class="chip" data-mode="out">نافد</button>
         </div>
       </div>
       <div class="tw">
         <table>
-          <thead><tr><th>المنتج</th><th>الباركود</th><th>سعر الشراء</th><th>سعر البيع</th><th>التعبئة</th><th>الرصيد (عبوات)</th><th>أشرطة</th><th>ربح المنتج</th><th>النسبة</th><th>الاكسباير</th><th>الحالة</th><th></th></tr></thead>
-          <tbody id="stBody"><tr><td colspan="12" class="muted">جاري التحميل...</td></tr></tbody>
+          <thead><tr><th>المنتج</th><th>الباركود</th><th>المكان</th><th>سعر الشراء</th><th>سعر البيع</th><th>التعبئة</th><th>الرصيد (عبوات)</th><th>أشرطة</th><th>أقل كمية</th><th>ربح المنتج</th><th>النسبة</th><th>الاكسباير</th><th>الحالة</th><th></th></tr></thead>
+          <tbody id="stBody"><tr><td colspan="14" class="muted">جاري التحميل...</td></tr></tbody>
         </table>
       </div>
       <div id="stMsg" class="msg"></div>
@@ -234,14 +248,16 @@
       <div class="stats" style="margin-top:12px">
         <div class="stat"><div class="l">قوائم البيع</div><div class="v" id="lgSaleN">0</div></div>
         <div class="stat"><div class="l">إجمالي البيع</div><div class="v" id="lgSaleT">0</div></div>
+        <div class="stat"><div class="l">ربح البيع</div><div class="v" id="lgSaleP">0</div></div>
+        <div class="stat"><div class="l">نسبة ربح البيع</div><div class="v" id="lgSalePc">0%</div></div>
         <div class="stat"><div class="l">قوائم الشراء</div><div class="v" id="lgPurN">0</div></div>
         <div class="stat"><div class="l">إجمالي الشراء</div><div class="v" id="lgPurT">0</div></div>
       </div>
       <div class="hint">انقر على أي قائمة لعرض تفاصيلها.</div>
       <div class="tw">
         <table>
-          <thead><tr><th>النوع</th><th>رقم القائمة</th><th>التاريخ</th><th>الوقت</th><th>عدد المواد</th><th>الإجمالي</th></tr></thead>
-          <tbody id="logBody"><tr><td colspan="6" class="muted">جاري التحميل...</td></tr></tbody>
+          <thead><tr><th>النوع</th><th>رقم القائمة</th><th>التاريخ</th><th>الوقت</th><th>عدد المواد</th><th>الإجمالي</th><th>الربح</th></tr></thead>
+          <tbody id="logBody"><tr><td colspan="7" class="muted">جاري التحميل...</td></tr></tbody>
         </table>
       </div>
     </section>
@@ -283,6 +299,7 @@ const fmt = (n) => Number(n || 0).toLocaleString("en-US", { maximumFractionDigit
 const dISO = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const todayISO = () => dISO(new Date());
 const genNo = (p) => `${p}-${new Date().toISOString().replace(/[-:T.Z]/g, "").slice(2, 12)}-${Math.floor(100 + Math.random() * 900)}`;
+const minOf = (p) => (p.minQty === undefined || p.minQty === null || p.minQty === "" ? 5 : Number(p.minQty));
 const pack = (p) => Math.max(Number(p.packSize) || 1, 0.0001);
 let toastT;
 function toast(text, ok) {
@@ -304,6 +321,7 @@ function statusBadge(p) {
   const d = expDays(p.expiry);
   if (d < 0) return `<span class="badge b-bad">منتهي</span>`;
   if (d <= 90) return `<span class="badge b-warn">قريب الاكسباير</span>`;
+  if (Number(p.qty || 0) <= minOf(p)) return `<span class="badge b-warn">ناقص</span>`;
   return `<span class="badge b-ok">سليم</span>`;
 }
 
@@ -333,6 +351,7 @@ function findProducts(term, limit = 8) {
     if (bc && bc.includes(t)) return 2;
     if (nm.includes(t)) return 3;
     if (gn.includes(t)) return 4;
+    if (String(p.location || "").toLowerCase().includes(t)) return 5;
     return -1;
   };
   return inv.map((p) => ({ p, s: score(p) })).filter((x) => x.s >= 0).sort((a, b) => a.s - b.s).slice(0, limit).map((x) => x.p);
@@ -350,7 +369,7 @@ function attachSearch(inp, listEl, onPick, onNone) {
     listEl.classList.add("open");
   };
   const paint = () => {
-    listEl.innerHTML = items.map((p, i) => `<div data-i="${i}" class="${i === hi ? "hi" : ""}"><b>${esc(p.tradeName)}</b> <small class="muted">${esc(p.barcode || "")} · رصيد: ${fmt(p.qty)} عبوة · بيع: ${fmt(p.sellPrice)}</small></div>`).join("");
+    listEl.innerHTML = items.map((p, i) => `<div data-i="${i}" class="${i === hi ? "hi" : ""}"><b>${esc(p.tradeName)}</b> <small class="muted">${esc(p.barcode || "")} · رصيد: ${fmt(p.qty)} عبوة · بيع: ${fmt(p.sellPrice)}${p.location ? " · المكان: " + esc(p.location) : ""}</small></div>`).join("");
   };
   const pick = (p) => { inp.value = ""; close(); onPick(p); };
   inp.addEventListener("input", render);
@@ -421,13 +440,20 @@ document.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () 
 let saleLines = [];
 const lineUnits = (l) => Number(l.qty || 0) * (l.mode === "pack" ? 1 : 1 / Number(l.packSize || 1));
 const defaultPrice = (p, mode) => mode === "pack" ? Number(p.sellPrice || 0) : Number(p.sellPrice || 0) / pack(p);
+const calcSale = (l) => { const total = l.price * l.qty; const cost = (l.cost || 0) * lineUnits(l); const profit = total - cost; return { total, cost, profit, pc: pct(profit, cost) }; };
+function setSaleCells(tr, c) {
+  tr.querySelector(".lt").textContent = fmt(c.total);
+  const pf = tr.querySelector(".pf");
+  pf.textContent = fmt(c.profit); pf.className = "pf " + (c.profit >= 0 ? "profit-pos" : "profit-neg");
+  tr.querySelector(".pp").textContent = pctTxt(c.pc);
+}
 
 function renderSale(keepFocus) {
   const body = $("saleBody");
   const active = document.activeElement;
   const focusInfo = keepFocus && active && active.closest("#saleBody") ? { r: active.closest("tr").dataset.i, c: active.dataset.c } : null;
   if (!saleLines.length) {
-    body.innerHTML = `<tr><td colspan="6" class="muted">القائمة فارغة.</td></tr>`;
+    body.innerHTML = `<tr><td colspan="8" class="muted">القائمة فارغة.</td></tr>`;
     updateSaleTotals();
     return;
   }
@@ -437,17 +463,18 @@ function renderSale(keepFocus) {
     const tr = document.createElement("tr");
     tr.dataset.i = i;
     tr.innerHTML = `
-      <td><strong>${esc(l.name)}</strong><br><small class="muted">${esc(l.barcode || "")} · المتوفر: ${p ? fmt(p.qty) : "—"} عبوة</small></td>
+      <td><strong>${esc(l.name)}</strong><br><small class="muted">${esc(l.barcode || "")} · المتوفر: ${p ? fmt(p.qty) : "—"} عبوة${p && p.location ? " · المكان: " + esc(p.location) : ""}</small></td>
       <td><input type="number" data-c="q" min="0" step="any" value="${l.qty}" /></td>
       <td><input type="number" data-c="p" min="0" step="any" value="${Math.round(l.price * 100) / 100}" data-focus="saleSearch" /></td>
       <td><select data-c="m" ${Number(l.packSize) === 1 ? "disabled" : ""}><option value="pack" ${l.mode === "pack" ? "selected" : ""}>عبوة</option><option value="unit" ${l.mode === "unit" ? "selected" : ""}>شريط</option></select></td>
-      <td class="lt">${fmt(l.price * l.qty)}</td>
+      <td class="lt"></td><td class="pf"></td><td class="pp"></td>
       <td><button type="button" class="btn red sm" data-c="d" tabindex="-1">حذف</button></td>`;
     const q = tr.querySelector('[data-c="q"]'), pr = tr.querySelector('[data-c="p"]'), m = tr.querySelector('[data-c="m"]');
     const check = () => { q.classList.toggle("over", !p || lineUnits(l) > Number(p.qty || 0) + 1e-6); };
     check();
-    q.addEventListener("input", () => { l.qty = Number(q.value) || 0; tr.querySelector(".lt").textContent = fmt(l.price * l.qty); check(); updateSaleTotals(); });
-    pr.addEventListener("input", () => { l.price = Number(pr.value) || 0; tr.querySelector(".lt").textContent = fmt(l.price * l.qty); updateSaleTotals(); });
+    setSaleCells(tr, calcSale(l));
+    q.addEventListener("input", () => { l.qty = Number(q.value) || 0; setSaleCells(tr, calcSale(l)); check(); updateSaleTotals(); });
+    pr.addEventListener("input", () => { l.price = Number(pr.value) || 0; setSaleCells(tr, calcSale(l)); updateSaleTotals(); });
     m.addEventListener("change", () => {
       l.mode = m.value;
       if (p) l.price = defaultPrice(p, l.mode);
@@ -465,8 +492,11 @@ function renderSale(keepFocus) {
   }
 }
 function updateSaleTotals() {
-  const tot = saleLines.reduce((s, l) => s + l.price * l.qty, 0);
+  let tot = 0, cost = 0;
+  saleLines.forEach((l) => { const c = calcSale(l); tot += c.total; cost += c.cost; });
   $("saleTotal").textContent = fmt(tot);
+  $("saleProfit").textContent = fmt(tot - cost);
+  $("salePct").textContent = pctTxt(pct(tot - cost, cost));
   $("saleCount").textContent = saleLines.length ? `${saleLines.length} صنف` : "";
 }
 
@@ -480,7 +510,7 @@ attachSearch($("saleSearch"), $("saleList"), (p) => {
     l.qty = Number(l.qty) + 1;
     if (lineUnits(l) > Number(p.qty) + 1e-6) { l.qty -= 1; msg(m, `لا يوجد رصيد كافٍ من "${p.tradeName}" (المتوفر ${fmt(p.qty)} عبوة).`, false); }
   } else {
-    saleLines.push({ id: p.id, name: p.tradeName, barcode: p.barcode || "", packSize: pack(p), mode: "pack", qty: 1, price: defaultPrice(p, "pack") });
+    saleLines.push({ id: p.id, name: p.tradeName, barcode: p.barcode || "", packSize: pack(p), mode: "pack", qty: 1, price: defaultPrice(p, "pack"), cost: Number(p.costPrice || 0) });
     idx = saleLines.length - 1;
     if (lineUnits(saleLines[idx]) > Number(p.qty) + 1e-6) {
       if (pack(p) > 1) { saleLines[idx].mode = "unit"; saleLines[idx].price = defaultPrice(p, "unit"); }
@@ -503,8 +533,10 @@ $("saleSaveBtn").addEventListener("click", async () => {
     const need = new Map();
     saleLines.forEach((l) => need.set(l.id, (need.get(l.id) || 0) + lineUnits(l)));
     const no = genNo("S");
-    const items = saleLines.map((l) => ({ drugId: l.id, tradeName: l.name, barcode: l.barcode, mode: l.mode, packSize: l.packSize, qty: Number(l.qty), price: Number(l.price), lineTotal: Number(l.price) * Number(l.qty) }));
+    const items = saleLines.map((l) => { const c = calcSale(l); return { drugId: l.id, tradeName: l.name, barcode: l.barcode, mode: l.mode, packSize: l.packSize, qty: Number(l.qty), price: Number(l.price), costPrice: Number(l.cost || 0), lineTotal: c.total, lineCost: c.cost, lineProfit: c.profit }; });
     const total = items.reduce((s, x) => s + x.lineTotal, 0);
+    const totalCost = items.reduce((s, x) => s + x.lineCost, 0);
+    const totalProfit = total - totalCost;
     await runTransaction(db, async (tx) => {
       const snaps = [];
       for (const [id, units] of need) {
@@ -516,9 +548,9 @@ $("saleSaveBtn").addEventListener("click", async () => {
         snaps.push({ ref, cur, units });
       }
       snaps.forEach((x) => tx.update(x.ref, { qty: r6(x.cur - x.units), updatedAt: serverTimestamp() }));
-      tx.set(doc(collection(db, "sales")), { listNo: no, listDate: todayISO(), type: "sale", items, totalAmount: total, createdAt: serverTimestamp() });
+      tx.set(doc(collection(db, "sales")), { listNo: no, listDate: todayISO(), type: "sale", items, totalAmount: total, totalCost, totalProfit, profitPct: pct(totalProfit, totalCost), createdAt: serverTimestamp() });
     });
-    msg(m, `تم اعتماد القائمة ${no} — الإجمالي: ${fmt(total)}`, true);
+    msg(m, `تم اعتماد القائمة ${no} — الإجمالي: ${fmt(total)} | الربح: ${fmt(totalProfit)} (${pctTxt(pct(totalProfit, totalCost))})`, true);
     saleLines = [];
     renderSale();
     $("saleSearch").focus();
@@ -529,7 +561,7 @@ $("saleSaveBtn").addEventListener("click", async () => {
 
 /* ================= الشراء ================= */
 let purLines = [];
-const P = { id: $("purId"), bc: $("purBarcode"), name: $("purName"), cost: $("purCost"), sell: $("purSell"), exp: $("purExpiry"), pack: $("purPack"), cur: $("purCurrent"), add: $("purAdd") };
+const P = { id: $("purId"), bc: $("purBarcode"), name: $("purName"), cost: $("purCost"), sell: $("purSell"), exp: $("purExpiry"), pack: $("purPack"), loc: $("purLoc"), min: $("purMin"), cur: $("purCurrent"), add: $("purAdd") };
 
 function fillPurchaseForm(p) {
   P.id.value = p.id;
@@ -539,6 +571,8 @@ function fillPurchaseForm(p) {
   P.sell.value = p.sellPrice ?? "";
   P.exp.value = p.expiry || "";
   P.pack.value = p.packSize || 1;
+  P.loc.value = p.location || "";
+  P.min.value = minOf(p);
   P.cur.value = fmt(p.qty);
   P.add.value = "";
   updatePurHint();
@@ -565,7 +599,7 @@ attachSearch($("purSearch"), $("purList"), fillPurchaseForm, (text) => {
 
 function clearPurForm() {
   ["id", "bc", "name", "cost", "sell", "exp", "add"].forEach((k) => (P[k].value = ""));
-  P.pack.value = 1; P.cur.value = "0"; $("purHint").textContent = ""; $("purCalc").textContent = "—";
+  P.pack.value = 1; P.loc.value = ""; P.min.value = 5; P.cur.value = "0"; $("purHint").textContent = ""; $("purCalc").textContent = "—";
 }
 
 function calcPur(l) {
@@ -608,7 +642,7 @@ function renderPur() {
       clearPurForm();
       if (p) P.cur.value = fmt(p.qty);
       P.id.value = l.id || ""; P.bc.value = l.barcode; P.name.value = l.name; P.cost.value = l.cost; P.sell.value = l.sell;
-      P.exp.value = l.expiry; P.pack.value = l.packSize; P.add.value = l.packs; updatePurHint(); P.cost.focus();
+      P.exp.value = l.expiry; P.pack.value = l.packSize; P.loc.value = l.loc || ""; P.min.value = l.minQ ?? 5; P.add.value = l.packs; updatePurHint(); P.cost.focus();
     });
     body.appendChild(tr);
   });
@@ -632,12 +666,13 @@ $("purAddBtn").addEventListener("click", () => {
     const found = inv.find((p) => (bc && p.barcode && p.barcode === bc) || String(p.tradeName || "").trim().toLowerCase() === name.toLowerCase());
     if (found) id = found.id;
   }
+  const loc = P.loc.value.trim(), minQ = P.min.value === "" ? 5 : Number(P.min.value);
   const dup = purLines.find((l) => (id && l.id === id) || (!id && !l.id && l.name.toLowerCase() === name.toLowerCase()));
   if (dup) {
-    Object.assign(dup, { barcode: bc, name, cost, sell, expiry: P.exp.value, packSize: ps });
+    Object.assign(dup, { barcode: bc, name, cost, sell, expiry: P.exp.value, packSize: ps, loc, minQ });
     dup.packs += packs;
   } else {
-    purLines.push({ id, barcode: bc, name, cost, sell, expiry: P.exp.value, packSize: ps, packs });
+    purLines.push({ id, barcode: bc, name, cost, sell, expiry: P.exp.value, packSize: ps, packs, loc, minQ });
   }
   renderPur();
   clearPurForm();
@@ -655,7 +690,8 @@ $("purSaveBtn").addEventListener("click", async () => {
     const no = genNo("P");
     const batch = writeBatch(db);
     purLines.forEach((l) => {
-      const data = { tradeName: l.name, barcode: l.barcode, costPrice: l.cost, sellPrice: l.sell, expiry: l.expiry, packSize: l.packSize, updatedAt: serverTimestamp() };
+      const data = { tradeName: l.name, barcode: l.barcode, costPrice: l.cost, sellPrice: l.sell, expiry: l.expiry, packSize: l.packSize, minQty: l.minQ ?? 5, updatedAt: serverTimestamp() };
+      if (l.loc || !l.id) data.location = l.loc || "";
       if (l.id) batch.update(doc(db, "inventory", l.id), { ...data, qty: increment(l.packs) });
       else batch.set(doc(collection(db, "inventory")), { ...data, qty: l.packs, createdAt: serverTimestamp() });
     });
@@ -679,11 +715,11 @@ $("purSaveBtn").addEventListener("click", async () => {
 function renderQuery() {
   const term = $("qSearch").value;
   const body = $("qBody");
-  if (!term.trim()) { body.innerHTML = `<tr><td colspan="6" class="muted">اكتب للبحث...</td></tr>`; return; }
+  if (!term.trim()) { body.innerHTML = `<tr><td colspan="7" class="muted">اكتب للبحث...</td></tr>`; return; }
   const list = findProducts(term, 50);
-  if (!list.length) { body.innerHTML = `<tr><td colspan="6" class="muted">لا توجد نتائج.</td></tr>`; return; }
+  if (!list.length) { body.innerHTML = `<tr><td colspan="7" class="muted">لا توجد نتائج.</td></tr>`; return; }
   body.innerHTML = list.map((p) => `
-    <tr><td><strong>${esc(p.tradeName)}</strong></td><td>${esc(p.barcode || "—")}</td>
+    <tr><td><strong>${esc(p.tradeName)}</strong></td><td>${esc(p.barcode || "—")}</td><td>${esc(p.location || "—")}</td>
     <td><strong>${fmt(p.qty)}</strong></td><td>${packsText(p)}</td>
     <td>${fmt(p.sellPrice)}${pack(p) !== 1 ? `<br><small class="muted">الشريط: ${fmt(Number(p.sellPrice) / pack(p))}</small>` : ""}</td>
     <td>${esc(p.expiry || "—")} ${statusBadge(p)}</td></tr>`).join("");
@@ -695,8 +731,17 @@ $("qSearch").addEventListener("keydown", (e) => {
 
 /* ================= الجرد ================= */
 let stMode = "all";
+function syncLocs() {
+  const locs = [...new Set(inv.map((p) => String(p.location || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ar"));
+  const sel = $("stLoc"), keep = sel.value;
+  sel.innerHTML = `<option value="ALL">كل الأماكن</option>` + locs.map((l) => `<option value="${esc(l)}">${esc(l)}</option>`).join("");
+  sel.value = locs.includes(keep) ? keep : "ALL";
+  $("locList").innerHTML = locs.map((l) => `<option value="${esc(l)}"></option>`).join("");
+}
 function renderStock() {
+  syncLocs();
   const t = $("stSearch").value.trim().toLowerCase();
+  const locF = $("stLoc").value, maxV = $("stMax").value, sort = $("stSort").value;
   let tc = 0, ts = 0;
   inv.forEach((p) => { const q = Number(p.qty || 0); tc += Number(p.costPrice || 0) * q; ts += Number(p.sellPrice || 0) * q; });
   $("stCount").textContent = fmt(inv.length);
@@ -706,31 +751,49 @@ function renderStock() {
   $("stPct").textContent = pctTxt(pct(ts - tc, tc));
 
   const list = inv.filter((p) => {
-    if (t && !(String(p.tradeName || "").toLowerCase().includes(t) || String(p.barcode || "").toLowerCase().includes(t))) return false;
+    if (t && !(String(p.tradeName || "").toLowerCase().includes(t) || String(p.barcode || "").toLowerCase().includes(t) || String(p.location || "").toLowerCase().includes(t))) return false;
+    if (locF !== "ALL" && String(p.location || "").trim() !== locF) return false;
+    if (maxV !== "" && Number(p.qty || 0) > Number(maxV)) return false;
     const d = expDays(p.expiry);
     if (stMode === "expiring") return d >= 0 && d <= 90;
     if (stMode === "expired") return d < 0;
     if (stMode === "out") return Number(p.qty || 0) <= 0;
+    if (stMode === "low") return Number(p.qty || 0) <= minOf(p);
     return true;
   });
+  if (sort === "qty_asc") list.sort((a, b) => Number(a.qty || 0) - Number(b.qty || 0));
+  if (sort === "qty_desc") list.sort((a, b) => Number(b.qty || 0) - Number(a.qty || 0));
+  if (sort === "loc") list.sort((a, b) => String(a.location || "￿").localeCompare(String(b.location || "￿"), "ar"));
+  if (sort === "exp") list.sort((a, b) => String(a.expiry || "9999").localeCompare(String(b.expiry || "9999")));
   const body = $("stBody");
-  if (!list.length) { body.innerHTML = `<tr><td colspan="12" class="muted">لا توجد مواد.</td></tr>`; return; }
+  if (!list.length) { body.innerHTML = `<tr><td colspan="14" class="muted">لا توجد مواد.</td></tr>`; return; }
   body.innerHTML = "";
   list.forEach((p) => {
+    const cost = Number(p.costPrice || 0), sell = Number(p.sellPrice || 0), q = Number(p.qty || 0);
     const tr = document.createElement("tr");
     tr.innerHTML = `
-      <td><strong>${esc(p.tradeName)}</strong></td><td>${esc(p.barcode || "—")}</td>
-      <td>${fmt(p.costPrice)}</td><td>${fmt(p.sellPrice)}</td><td>${fmt(pack(p))}</td>
-      <td><strong>${fmt(p.qty)}</strong></td><td>${packsText(p)}</td>
-      <td class="profit-pos">${fmt((Number(p.sellPrice || 0) - Number(p.costPrice || 0)) * Number(p.qty || 0))}</td><td>${pctTxt(pct(Number(p.sellPrice || 0) - Number(p.costPrice || 0), Number(p.costPrice || 0)))}</td>
+      <td><strong>${esc(p.tradeName)}</strong></td><td>${esc(p.barcode || "—")}</td><td>${esc(p.location || "—")}</td>
+      <td>${fmt(cost)}</td><td>${fmt(sell)}</td><td>${fmt(pack(p))}</td>
+      <td><strong>${fmt(q)}</strong></td><td>${packsText(p)}</td><td>${fmt(minOf(p))}</td>
+      <td class="${sell >= cost ? "profit-pos" : "profit-neg"}">${fmt((sell - cost) * q)}</td><td>${pctTxt(pct(sell - cost, cost))}</td>
       <td>${esc(p.expiry || "—")}</td><td>${statusBadge(p)}</td>
-      <td><button type="button" class="btn sec sm" data-a="c" tabindex="-1">جرد الرصيد</button> <button type="button" class="btn red sm" data-a="d" tabindex="-1">حذف</button></td>`;
+      <td><button type="button" class="btn sec sm" data-a="c" tabindex="-1">جرد الرصيد</button> <button type="button" class="btn sec sm" data-a="e" tabindex="-1">المكان / الحد</button> <button type="button" class="btn red sm" data-a="d" tabindex="-1">حذف</button></td>`;
     tr.querySelector('[data-a="c"]').addEventListener("click", async () => {
       const v = prompt(`الرصيد الفعلي (بالعبوات، يقبل كسوراً) للمادة: ${p.tradeName}`, p.qty);
       if (v === null) return;
       const n = Number(v);
       if (Number.isNaN(n) || n < 0) return msg($("stMsg"), "أدخل رقماً صحيحاً.", false);
       try { await updateDoc(doc(db, "inventory", p.id), { qty: n, updatedAt: serverTimestamp() }); msg($("stMsg"), `تم تحديث رصيد "${p.tradeName}".`, true); }
+      catch (err) { msg($("stMsg"), err.message, false); }
+    });
+    tr.querySelector('[data-a="e"]').addEventListener("click", async () => {
+      const loc = prompt(`مكان "${p.tradeName}" في الصيدلية:`, p.location || "");
+      if (loc === null) return;
+      const mn = prompt("أقل كمية (بالعبوات) للتنبيه بالنواقص:", minOf(p));
+      if (mn === null) return;
+      const n = Number(mn);
+      if (mn.trim() === "" || Number.isNaN(n) || n < 0) return msg($("stMsg"), "أقل كمية غير صحيحة.", false);
+      try { await updateDoc(doc(db, "inventory", p.id), { location: loc.trim(), minQty: n, updatedAt: serverTimestamp() }); msg($("stMsg"), "تم الحفظ.", true); }
       catch (err) { msg($("stMsg"), err.message, false); }
     });
     tr.querySelector('[data-a="d"]').addEventListener("click", async () => {
@@ -740,7 +803,8 @@ function renderStock() {
     body.appendChild(tr);
   });
 }
-$("stSearch").addEventListener("input", renderStock);
+["stSearch", "stMax"].forEach((id) => $(id).addEventListener("input", renderStock));
+["stLoc", "stSort"].forEach((id) => $(id).addEventListener("change", renderStock));
 document.querySelectorAll("[data-mode]").forEach((b) => b.addEventListener("click", () => {
   document.querySelectorAll("[data-mode]").forEach((x) => x.classList.toggle("active", x === b));
   stMode = b.dataset.mode; renderStock();
@@ -753,10 +817,13 @@ const timeTxt = (r) => (rowMs(r) ? new Date(rowMs(r)).toLocaleTimeString("en-US"
 const rowItems = (r) => r.items || (r.tradeName ? [{ tradeName: r.tradeName, packs: r.qty, costPrice: r.costPrice, sellPrice: r.sellPrice, expiry: r.expiry }] : []);
 const rowTotal = (r) => (r.kind === "sale" ? Number(r.totalAmount || 0) : Number(r.totalCost || 0));
 const kindLabel = (r) => (r.kind === "purchase" ? "شراء" : r.type === "return" ? "مرتجع" : "بيع");
+const sgn = (r) => (r.kind === "sale" && r.type === "return" ? -1 : 1);
+const purItemProfit = (it) => (Number(it.sellPrice || 0) - Number(it.costPrice || 0)) * Number(it.packs ?? it.qty ?? 0);
+const rowProfit = (r) => (r.kind === "sale" ? Number(r.totalProfit ?? rowItems(r).reduce((t, it) => t + Number(it.lineProfit || 0), 0)) : r.totalProfit !== undefined ? Number(r.totalProfit) : rowItems(r).reduce((t, it) => t + purItemProfit(it), 0));
 
 async function loadLog() {
   const d = $("logDate").value || todayISO();
-  $("logBody").innerHTML = `<tr><td colspan="6" class="muted">جاري التحميل...</td></tr>`;
+  $("logBody").innerHTML = `<tr><td colspan="7" class="muted">جاري التحميل...</td></tr>`;
   try {
     const [s, p] = await Promise.all([
       getDocs(query(collection(db, "sales"), where("listDate", "==", d))),
@@ -766,24 +833,29 @@ async function loadLog() {
     logRows.sort((a, b) => rowMs(b) - rowMs(a));
     renderLog();
   } catch (err) {
-    $("logBody").innerHTML = `<tr><td colspan="6" class="err">${esc(err.code || "")} ${esc(err.message)}</td></tr>`;
+    $("logBody").innerHTML = `<tr><td colspan="7" class="err">${esc(err.code || "")} ${esc(err.message)}</td></tr>`;
   }
 }
 function renderLog() {
   const sales = logRows.filter((r) => r.kind === "sale"), purs = logRows.filter((r) => r.kind === "purchase");
+  const sTot = sales.reduce((t, r) => t + sgn(r) * rowTotal(r), 0);
+  const sProf = sales.reduce((t, r) => t + sgn(r) * rowProfit(r), 0);
   $("lgSaleN").textContent = fmt(sales.length);
-  $("lgSaleT").textContent = fmt(sales.reduce((t, r) => t + (r.type === "return" ? -1 : 1) * rowTotal(r), 0));
+  $("lgSaleT").textContent = fmt(sTot);
+  $("lgSaleP").textContent = fmt(sProf);
+  $("lgSalePc").textContent = pctTxt(pct(sProf, sTot - sProf));
   $("lgPurN").textContent = fmt(purs.length);
   $("lgPurT").textContent = fmt(purs.reduce((t, r) => t + rowTotal(r), 0));
   const list = logRows.filter((r) => logMode === "all" || r.kind === logMode);
   const body = $("logBody");
-  if (!list.length) { body.innerHTML = `<tr><td colspan="6" class="muted">لا توجد قوائم في هذا اليوم.</td></tr>`; return; }
+  if (!list.length) { body.innerHTML = `<tr><td colspan="7" class="muted">لا توجد قوائم في هذا اليوم.</td></tr>`; return; }
   body.innerHTML = "";
   list.forEach((r) => {
     const tr = document.createElement("tr");
     tr.className = "click"; tr.tabIndex = 0;
     const cls = r.kind === "purchase" ? "b-warn" : r.type === "return" ? "b-bad" : "b-ok";
-    tr.innerHTML = `<td><span class="badge ${cls}">${kindLabel(r)}</span></td><td><strong>${esc(r.listNo || "—")}</strong></td><td>${esc(r.listDate || "")}</td><td>${timeTxt(r)}</td><td>${rowItems(r).length}</td><td><strong>${fmt(rowTotal(r))}</strong></td>`;
+    const pf = sgn(r) * rowProfit(r);
+    tr.innerHTML = `<td><span class="badge ${cls}">${kindLabel(r)}</span></td><td><strong>${esc(r.listNo || "—")}</strong></td><td>${esc(r.listDate || "")}</td><td>${timeTxt(r)}</td><td>${rowItems(r).length}</td><td><strong>${fmt(rowTotal(r))}</strong></td><td class="${pf >= 0 ? "profit-pos" : "profit-neg"}">${fmt(pf)}${r.kind === "purchase" ? " <small class='muted'>(متوقع)</small>" : ""}</td>`;
     tr.addEventListener("click", () => showLog(r));
     tr.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); showLog(r); } });
     body.appendChild(tr);
@@ -794,12 +866,18 @@ function showLog(r) {
   $("lmSub").textContent = `${r.listDate || ""} · ${timeTxt(r)}`;
   const items = rowItems(r);
   if (r.kind === "sale") {
-    $("lmHead").innerHTML = `<tr><th>المنتج</th><th>الباركود</th><th>الكمية</th><th>التعبئة</th><th>السعر</th><th>الإجمالي</th></tr>`;
+    $("lmHead").innerHTML = `<tr><th>المنتج</th><th>الباركود</th><th>الكمية</th><th>التعبئة</th><th>السعر</th><th>الإجمالي</th><th>الربح</th><th>النسبة</th></tr>`;
     $("lmBody").innerHTML = items.map((it) => {
       const price = Number(it.price ?? it.sellPrice ?? 0);
-      return `<tr><td><strong>${esc(it.tradeName)}</strong></td><td>${esc(it.barcode || "—")}</td><td>${fmt(it.qty)}</td><td>${it.mode === "unit" ? "شريط" : "عبوة"}</td><td>${fmt(price)}</td><td>${fmt(it.lineTotal ?? price * Number(it.qty || 0))}</td></tr>`;
+      const total = Number(it.lineTotal ?? price * Number(it.qty || 0));
+      const has = it.lineProfit !== undefined;
+      const prof = has ? Number(it.lineProfit) : 0;
+      const cost = it.lineCost !== undefined ? Number(it.lineCost) : total - prof;
+      return `<tr><td><strong>${esc(it.tradeName)}</strong></td><td>${esc(it.barcode || "—")}</td><td>${fmt(it.qty)}</td><td>${it.mode === "unit" ? "شريط" : "عبوة"}</td><td>${fmt(price)}</td><td>${fmt(total)}</td>` +
+        (has ? `<td class="${prof >= 0 ? "profit-pos" : "profit-neg"}">${fmt(prof)}</td><td>${pctTxt(pct(prof, cost))}</td>` : `<td>—</td><td>—</td>`) + `</tr>`;
     }).join("");
-    $("lmTotal").innerHTML = `<span>الإجمالي: <b class="n">${fmt(r.totalAmount)}</b></span>`;
+    const tp = rowProfit(r), ta = Number(r.totalAmount || 0);
+    $("lmTotal").innerHTML = `<span>الإجمالي: <b class="n">${fmt(ta)}</b></span><span>إجمالي الربح: <b class="n">${fmt(tp)}</b></span><span>النسبة: <b class="n">${pctTxt(pct(tp, ta - tp))}</b></span>`;
   } else {
     $("lmHead").innerHTML = `<tr><th>المنتج</th><th>الباركود</th><th>الشراء</th><th>البيع</th><th>الاكسباير</th><th>عبوات</th><th>إجمالي الشراء</th><th>الربح</th><th>النسبة</th></tr>`;
     $("lmBody").innerHTML = items.map((it) => {
