@@ -245,13 +245,15 @@
     </section>
 
     <!-- ===== السجل اليومي ===== -->
-    <section class="pane" id="pane-log" data-first="logDate">
-      <h2>السجل اليومي لقوائم البيع والشراء</h2>
+    <section class="pane" id="pane-log" data-first="logFrom">
+      <h2>السجل اليومي / الفترات — قوائم البيع والشراء</h2>
       <div class="row">
-        <button class="btn sec" id="logPrev">اليوم السابق</button>
-        <input type="date" id="logDate" style="max-width:170px" data-focus="logToday" />
-        <button class="btn sec" id="logNext">اليوم التالي</button>
-        <button class="btn sec" id="logToday">اليوم</button>
+        <label class="f">من تاريخ<input type="date" id="logFrom" /></label>
+        <label class="f">إلى تاريخ<input type="date" id="logTo" data-click="logGo" /></label>
+        <button class="btn" id="logGo" style="align-self:end">عرض</button>
+        <button class="btn sec" id="logToday" style="align-self:end" tabindex="-1">اليوم</button>
+        <button class="btn sec" id="logWeek" style="align-self:end" tabindex="-1">آخر 7 أيام</button>
+        <button class="btn sec" id="logMonth" style="align-self:end" tabindex="-1">هذا الشهر</button>
         <div class="chips">
           <button class="chip active" data-lm="all">الكل</button>
           <button class="chip" data-lm="sale">البيع</button>
@@ -261,16 +263,24 @@
       <div class="stats" style="margin-top:12px">
         <div class="stat"><div class="l">قوائم البيع</div><div class="v" id="lgSaleN">0</div></div>
         <div class="stat"><div class="l">إجمالي البيع</div><div class="v" id="lgSaleT">0</div></div>
-        <div class="stat"><div class="l">ربح البيع</div><div class="v" id="lgSaleP">0</div></div>
+        <div class="stat"><div class="l">الربح الكلي للبيع</div><div class="v" id="lgSaleP">0</div></div>
         <div class="stat"><div class="l">نسبة ربح البيع</div><div class="v" id="lgSalePc">0%</div></div>
         <div class="stat"><div class="l">قوائم الشراء</div><div class="v" id="lgPurN">0</div></div>
         <div class="stat"><div class="l">إجمالي الشراء</div><div class="v" id="lgPurT">0</div></div>
+        <div class="stat"><div class="l">ربح الشراء (متوقع)</div><div class="v" id="lgPurP">0</div></div>
       </div>
       <div class="hint">انقر على أي قائمة لعرض تفاصيلها.</div>
       <div class="tw">
         <table>
           <thead><tr><th>النوع</th><th>رقم القائمة</th><th>التاريخ</th><th>الوقت</th><th>عدد المواد</th><th>الإجمالي</th><th>الربح</th></tr></thead>
           <tbody id="logBody"><tr><td colspan="7" class="muted">جاري التحميل...</td></tr></tbody>
+        </table>
+      </div>
+      <h3 id="lgAggTitle" style="margin-top:22px">ربح كل مادة خلال الفترة</h3>
+      <div class="tw">
+        <table>
+          <thead id="lgAggHead"></thead>
+          <tbody id="lgAggBody"></tbody>
         </table>
       </div>
     </section>
@@ -503,7 +513,7 @@ document.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () 
   document.querySelectorAll(".pane").forEach((p) => p.classList.toggle("active", p.id === "pane-" + b.dataset.tab));
   if (b.dataset.tab === "movement") initMvDates();
   if (b.dataset.tab === "staff") loadStaff();
-  if (b.dataset.tab === "log") { if (!$("logDate").value) $("logDate").value = todayISO(); loadLog(); }
+  if (b.dataset.tab === "log") loadLog();
   const first = $("pane-" + b.dataset.tab).dataset.first;
   if (first) setTimeout(() => $(first).focus(), 30);
 }));
@@ -916,15 +926,17 @@ const purItemProfit = (it) => (Number(it.sellPrice || 0) - Number(it.costPrice |
 const rowProfit = (r) => (r.kind === "sale" ? Number(r.totalProfit ?? rowItems(r).reduce((t, it) => t + Number(it.lineProfit || 0), 0)) : r.totalProfit !== undefined ? Number(r.totalProfit) : rowItems(r).reduce((t, it) => t + purItemProfit(it), 0));
 
 async function loadLog() {
-  const d = $("logDate").value || todayISO();
+  initLogDates();
+  let from = $("logFrom").value, to = $("logTo").value;
+  if (from > to) [from, to] = [to, from];
   $("logBody").innerHTML = `<tr><td colspan="7" class="muted">جاري التحميل...</td></tr>`;
   try {
     const [s, p] = await Promise.all([
-      getDocs(query(collection(db, "sales"), where("listDate", "==", d))),
-      getDocs(query(collection(db, "purchases"), where("listDate", "==", d)))
+      getDocs(query(collection(db, "sales"), where("listDate", ">=", from), where("listDate", "<=", to))),
+      getDocs(query(collection(db, "purchases"), where("listDate", ">=", from), where("listDate", "<=", to)))
     ]);
     logRows = [...s.docs.map((x) => ({ kind: "sale", id: x.id, ...x.data() })), ...p.docs.map((x) => ({ kind: "purchase", id: x.id, ...x.data() }))];
-    logRows.sort((a, b) => rowMs(b) - rowMs(a));
+    logRows.sort((a, b) => String(b.listDate).localeCompare(String(a.listDate)) || rowMs(b) - rowMs(a));
     renderLog();
   } catch (err) {
     $("logBody").innerHTML = `<tr><td colspan="7" class="err">${esc(err.code || "")} ${esc(err.message)}</td></tr>`;
@@ -940,6 +952,8 @@ function renderLog() {
   $("lgSalePc").textContent = pctTxt(pct(sProf, sTot - sProf));
   $("lgPurN").textContent = fmt(purs.length);
   $("lgPurT").textContent = fmt(purs.reduce((t, r) => t + rowTotal(r), 0));
+  $("lgPurP").textContent = fmt(purs.reduce((t, r) => t + rowProfit(r), 0));
+  renderAgg();
   const list = logRows.filter((r) => logMode === "all" || r.kind === logMode);
   const body = $("logBody");
   if (!list.length) { body.innerHTML = `<tr><td colspan="7" class="muted">لا توجد قوائم في هذا اليوم.</td></tr>`; return; }
@@ -954,6 +968,46 @@ function renderLog() {
     tr.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); showLog(r); } });
     body.appendChild(tr);
   });
+}
+function renderAgg() {
+  const buy = logMode === "purchase";
+  $("lgAggTitle").textContent = buy ? "ربح كل مادة في المشتريات (متوقع) خلال الفترة" : "ربح كل مادة في المبيعات خلال الفترة";
+  $("lgAggHead").innerHTML = buy
+    ? `<tr><th>المادة</th><th>عبوات مشتراة</th><th>إجمالي الشراء</th><th>إجمالي البيع المتوقع</th><th>الربح المتوقع</th><th>النسبة</th></tr>`
+    : `<tr><th>المادة</th><th>الكمية المباعة (عبوات)</th><th>إجمالي البيع</th><th>الربح</th><th>النسبة</th></tr>`;
+  const map = new Map();
+  logRows.filter((r) => r.kind === (buy ? "purchase" : "sale")).forEach((r) => {
+    const sg = sgn(r);
+    rowItems(r).forEach((it) => {
+      const key = it.drugId || String(it.tradeName || "").trim().toLowerCase();
+      const a = map.get(key) || { name: it.tradeName, qty: 0, a: 0, b: 0, c: 0, known: true };
+      if (buy) {
+        const n = Number(it.packs ?? it.qty ?? 0);
+        a.qty += n; a.a += Number(it.costPrice || 0) * n; a.b += Number(it.sellPrice || 0) * n;
+      } else {
+        const price = Number(it.price ?? it.sellPrice ?? 0);
+        const total = sg * Number(it.lineTotal ?? price * Number(it.qty || 0));
+        a.qty += sg * Number(it.qty || 0) * (it.mode === "unit" ? 1 / Number(it.packSize || 1) : 1);
+        a.a += total;
+        if (it.lineProfit !== undefined) a.c += sg * Number(it.lineProfit); else a.known = false;
+      }
+      map.set(key, a);
+    });
+  });
+  const rows = [...map.values()].sort((x, y) => (buy ? y.b - y.a - (x.b - x.a) : y.c - x.c));
+  const body = $("lgAggBody");
+  if (!rows.length) { body.innerHTML = `<tr><td colspan="6" class="muted">لا توجد بيانات.</td></tr>`; return; }
+  let tq = 0, ta = 0, tb = 0, tp = 0;
+  const html = rows.map((a) => {
+    tq += a.qty; ta += a.a;
+    if (buy) { tb += a.b; const pr = a.b - a.a; tp += pr; return `<tr><td><strong>${esc(a.name)}</strong></td><td>${fmt(a.qty)}</td><td>${fmt(a.a)}</td><td>${fmt(a.b)}</td><td class="profit-pos">${fmt(pr)}</td><td>${pctTxt(pct(pr, a.a))}</td></tr>`; }
+    tp += a.c;
+    return `<tr><td><strong>${esc(a.name)}</strong></td><td>${fmt(a.qty)}</td><td>${fmt(a.a)}</td><td class="${a.c >= 0 ? "profit-pos" : "profit-neg"}">${a.known ? fmt(a.c) : fmt(a.c) + " *"}</td><td>${pctTxt(pct(a.c, a.a - a.c))}</td></tr>`;
+  });
+  html.push(buy
+    ? `<tr style="background:#f0fdf4;font-weight:800"><td>الإجمالي</td><td>${fmt(tq)}</td><td>${fmt(ta)}</td><td>${fmt(tb)}</td><td>${fmt(tp)}</td><td>${pctTxt(pct(tp, ta))}</td></tr>`
+    : `<tr style="background:#f0fdf4;font-weight:800"><td>الإجمالي</td><td>${fmt(tq)}</td><td>${fmt(ta)}</td><td>${fmt(tp)}</td><td>${pctTxt(pct(tp, ta - tp))}</td></tr>`);
+  body.innerHTML = html.join("");
 }
 function showLog(r) {
   $("lmTitle").textContent = `${kindLabel(r)} — ${r.listNo || ""}`;
@@ -988,11 +1042,15 @@ const closeLog = () => $("logModal").classList.remove("open");
 $("lmClose").addEventListener("click", closeLog);
 $("logModal").addEventListener("click", (e) => { if (e.target === $("logModal")) closeLog(); });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeLog(); });
-$("logDate").addEventListener("change", loadLog);
-const shiftDay = (n) => { const d = new Date(($("logDate").value || todayISO()) + "T00:00:00"); d.setDate(d.getDate() + n); $("logDate").value = dISO(d); loadLog(); };
-$("logPrev").addEventListener("click", () => shiftDay(-1));
-$("logNext").addEventListener("click", () => shiftDay(1));
-$("logToday").addEventListener("click", () => { $("logDate").value = todayISO(); loadLog(); });
+function initLogDates() {
+  if (!$("logTo").value) $("logTo").value = todayISO();
+  if (!$("logFrom").value) $("logFrom").value = todayISO();
+}
+const setLog = (from, to) => { $("logFrom").value = dISO(from); $("logTo").value = dISO(to); loadLog(); };
+$("logGo").addEventListener("click", loadLog);
+$("logToday").addEventListener("click", () => setLog(new Date(), new Date()));
+$("logWeek").addEventListener("click", () => { const t = new Date(); setLog(new Date(t.getFullYear(), t.getMonth(), t.getDate() - 6), t); });
+$("logMonth").addEventListener("click", () => { const t = new Date(); setLog(new Date(t.getFullYear(), t.getMonth(), 1), t); });
 document.querySelectorAll("[data-lm]").forEach((b) => b.addEventListener("click", () => {
   document.querySelectorAll("[data-lm]").forEach((x) => x.classList.toggle("active", x === b));
   logMode = b.dataset.lm; renderLog();
