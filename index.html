@@ -81,6 +81,15 @@
   .modal { background:#fff; border-radius:16px; width:100%; max-width:860px; max-height:90vh; overflow:auto; padding:18px; box-shadow:0 20px 50px rgba(0,0,0,.35); }
   .modal-h { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:10px; flex-wrap:wrap; }
   .profit-neg { color:#b91c1c; font-weight:800; }
+  .wins { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px; }
+  .win { background:#e2e8f0; border:1px solid var(--bd); border-radius:10px; padding:8px 14px; cursor:pointer; font:700 13px inherit; font-family:inherit; display:inline-flex; gap:8px; align-items:center; }
+  .win.active { background:var(--g2); color:#fff; border-color:var(--g2); }
+  .win .cnt { background:#0f172a; color:#fff; border-radius:999px; padding:0 7px; font-size:11px; }
+  .win .x { background:rgba(0,0,0,.18); border-radius:6px; padding:0 6px; }
+  .perms { display:flex; gap:16px; flex-wrap:wrap; margin:10px 0 14px; }
+  .perms label { display:inline-flex; gap:6px; align-items:center; font-size:14px; cursor:pointer; }
+  .perms input { width:auto; }
+  .staff { margin-bottom:10px; }
   .hint { font-size:12px; color:var(--mut); margin:4px 0 10px; }
 </style>
 </head>
@@ -91,7 +100,7 @@
   <div class="box">
     <h2 style="margin:0">صيدلية زين الخصيب</h2>
     <small class="muted">أبي الخصيب، العوجة — مقابل المستشفى الصيني</small>
-    <input type="email" id="loginEmail" placeholder="البريد الإلكتروني" />
+    <input type="text" id="loginEmail" placeholder="اسم المستخدم (أو البريد الإلكتروني)" autocomplete="username" />
     <input type="password" id="loginPassword" placeholder="كلمة المرور" data-click="loginBtn" />
     <button class="btn" id="loginBtn">دخول</button>
     <div id="loginMsg" class="msg err"></div>
@@ -103,18 +112,22 @@
 <div id="app" class="hidden">
   <div class="topbar">
     <b>صيدلية زين الخصيب</b>
-    <button class="tab active" data-tab="sale">بيع</button>
-    <button class="tab" data-tab="purchase">شراء</button>
-    <button class="tab" data-tab="query">استعلام عن الرصيد</button>
-    <button class="tab" data-tab="stock">جرد المخزون</button>
-    <button class="tab" data-tab="log">السجل اليومي</button>
-    <button class="logout" id="logoutBtn">خروج</button>
+    <button class="tab active hidden" data-tab="sale">بيع</button>
+    <button class="tab hidden" data-tab="purchase">شراء</button>
+    <button class="tab hidden" data-tab="query">استعلام عن الرصيد</button>
+    <button class="tab hidden" data-tab="stock">جرد المخزون</button>
+    <button class="tab hidden" data-tab="log">السجل اليومي</button>
+    <button class="tab hidden" data-tab="movement">حركة مادة</button>
+    <button class="tab hidden" data-tab="staff">الموظفون</button>
+    <span id="whoami" style="margin-right:auto;font-size:13px;opacity:.9"></span>
+    <button class="logout" id="logoutBtn" style="margin-right:0">خروج</button>
   </div>
 
   <main>
     <!-- ===== البيع ===== -->
     <section class="pane active" id="pane-sale" data-first="saleSearch">
       <h2>قائمة بيع</h2>
+      <div class="wins"><span id="saleWins" class="wins" style="margin:0"></span><button type="button" class="btn sec sm" id="saleNewWin" tabindex="-1">+ نقطة بيع جديدة (F2)</button></div>
       <div class="row">
         <div class="sw">
           <input id="saleSearch" class="bigsearch" placeholder="امسح الباركود أو اكتب اسم المنتج ثم Enter" autocomplete="off" />
@@ -124,11 +137,11 @@
       <div class="hint">Enter: التالي &nbsp;|&nbsp; ↑ ↓ : تنقل بين الحقول (وفي قائمة الأسماء: اختيار) &nbsp;|&nbsp; بعد الاختيار تنزل المادة في القائمة وتنتقل لحقل الكمية.</div>
       <div class="tw">
         <table>
-          <thead><tr><th>المنتج</th><th>الكمية</th><th>السعر</th><th>التعبئة</th><th>الإجمالي</th><th>الربح</th><th>النسبة</th><th></th></tr></thead>
-          <tbody id="saleBody"><tr><td colspan="8" class="muted">القائمة فارغة.</td></tr></tbody>
+          <thead><tr><th>المنتج</th><th>الكمية</th><th>السعر</th><th>التعبئة</th><th>الإجمالي</th><th></th></tr></thead>
+          <tbody id="saleBody"><tr><td colspan="6" class="muted">القائمة فارغة.</td></tr></tbody>
         </table>
       </div>
-      <div class="total"><span>الإجمالي: <b class="n" id="saleTotal">0</b></span><span>إجمالي الربح: <b class="n" id="saleProfit">0</b></span><span>النسبة: <b class="n" id="salePct">0%</b></span><span class="muted" id="saleCount"></span></div>
+      <div class="total"><span>الإجمالي: <b class="n" id="saleTotal">0</b></span><span class="muted" id="saleCount"></span></div>
       <div class="row">
         <button class="btn" id="saleSaveBtn">اعتماد البيع وخصم الرصيد</button>
         <button class="btn sec" id="saleClearBtn">تفريغ القائمة</button>
@@ -261,6 +274,61 @@
         </table>
       </div>
     </section>
+
+    <!-- ===== حركة مادة ===== -->
+    <section class="pane" id="pane-movement" data-first="mvSearch">
+      <h2>حركة مادة خلال فترة</h2>
+      <div class="row">
+        <div class="sw">
+          <input id="mvSearch" class="bigsearch" placeholder="اختر المادة بالاسم أو الباركود (اتركه فارغاً لكل المواد)" autocomplete="off" />
+          <div class="sl" id="mvList"></div>
+        </div>
+        <span id="mvSel" class="badge b-ok hidden" style="font-size:14px;padding:6px 12px"></span>
+        <button type="button" class="btn sec sm hidden" id="mvClearSel" tabindex="-1">إلغاء اختيار المادة</button>
+      </div>
+      <div class="grid" style="max-width:700px;margin-top:12px">
+        <label class="f">من تاريخ<input type="date" id="mvFrom" /></label>
+        <label class="f">إلى تاريخ<input type="date" id="mvTo" data-click="mvGo" /></label>
+        <button class="btn" id="mvGo" style="align-self:end">عرض الحركة</button>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="l">المشتريات (عبوات)</div><div class="v" id="mvIn">0</div></div>
+        <div class="stat"><div class="l">المبيعات (عبوات)</div><div class="v" id="mvOut">0</div></div>
+        <div class="stat"><div class="l">الصافي (شراء − بيع)</div><div class="v" id="mvNet">0</div></div>
+        <div class="stat"><div class="l">قيمة المبيعات</div><div class="v" id="mvSaleVal">0</div></div>
+        <div class="stat"><div class="l">ربح المبيعات</div><div class="v" id="mvProfit">0</div></div>
+      </div>
+      <div class="hint">انقر على أي حركة لعرض القائمة كاملة.</div>
+      <div class="tw">
+        <table>
+          <thead><tr><th>التاريخ</th><th>الوقت</th><th>النوع</th><th>رقم القائمة</th><th>المادة</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th><th>الربح</th></tr></thead>
+          <tbody id="mvBody"><tr><td colspan="9" class="muted">اختر الفترة ثم اضغط عرض الحركة.</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ===== الموظفون ===== -->
+    <section class="pane" id="pane-staff" data-first="stfName">
+      <h2>الموظفون والصلاحيات</h2>
+      <div class="box">
+        <div class="grid">
+          <label class="f">اسم الموظف<input id="stfName" /></label>
+          <label class="f">اسم المستخدم (إنجليزي)<input id="stfUser" dir="ltr" autocomplete="off" /></label>
+          <label class="f">كلمة المرور (6 أحرف فأكثر)<input id="stfPass" type="text" dir="ltr" autocomplete="off" data-click="stfCreateBtn" /></label>
+        </div>
+        <div class="hint">كل موظف يملك دائماً: بيع، شراء، استعلام عن الرصيد. حدّد ما تريد إضافته:</div>
+        <div class="perms">
+          <label><input type="checkbox" name="stfperm" value="stock" /> جرد المخزون</label>
+          <label><input type="checkbox" name="stfperm" value="stock_edit" /> تعديل وحذف في الجرد</label>
+          <label><input type="checkbox" name="stfperm" value="log" /> السجل اليومي (يتضمن الأرباح)</label>
+          <label><input type="checkbox" name="stfperm" value="movement" /> حركة مادة</label>
+        </div>
+        <button class="btn" id="stfCreateBtn">إنشاء حساب الموظف</button>
+        <div id="stfMsg" class="msg"></div>
+      </div>
+      <h3>الحسابات الحالية</h3>
+      <div id="stfList"></div>
+    </section>
   </main>
 </div>
 
@@ -276,9 +344,9 @@
 </div>
 
 <script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-import { getFirestore, doc, addDoc, updateDoc, deleteDoc, collection, onSnapshot, query, where, getDocs, increment, serverTimestamp, writeBatch, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc, collection, onSnapshot, query, where, getDocs, increment, serverTimestamp, writeBatch, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyCwzx6xjsYJARjMriX90RNI0190ltHy_eo",
@@ -299,6 +367,8 @@ const fmt = (n) => Number(n || 0).toLocaleString("en-US", { maximumFractionDigit
 const dISO = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const todayISO = () => dISO(new Date());
 const genNo = (p) => `${p}-${new Date().toISOString().replace(/[-:T.Z]/g, "").slice(2, 12)}-${Math.floor(100 + Math.random() * 900)}`;
+let me = null;
+const hasPerm = (k) => !!me && (me.role === "admin" || ["sale", "purchase", "query"].includes(k) || (me.permissions || []).includes(k));
 const minOf = (p) => (p.minQty === undefined || p.minQty === null || p.minQty === "" ? 5 : Number(p.minQty));
 const pack = (p) => Math.max(Number(p.packSize) || 1, 0.0001);
 let toastT;
@@ -431,6 +501,8 @@ document.addEventListener("keydown", (e) => {
 document.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => {
   document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("active", x === b));
   document.querySelectorAll(".pane").forEach((p) => p.classList.toggle("active", p.id === "pane-" + b.dataset.tab));
+  if (b.dataset.tab === "movement") initMvDates();
+  if (b.dataset.tab === "staff") loadStaff();
   if (b.dataset.tab === "log") { if (!$("logDate").value) $("logDate").value = todayISO(); loadLog(); }
   const first = $("pane-" + b.dataset.tab).dataset.first;
   if (first) setTimeout(() => $(first).focus(), 30);
@@ -441,19 +513,14 @@ let saleLines = [];
 const lineUnits = (l) => Number(l.qty || 0) * (l.mode === "pack" ? 1 : 1 / Number(l.packSize || 1));
 const defaultPrice = (p, mode) => mode === "pack" ? Number(p.sellPrice || 0) : Number(p.sellPrice || 0) / pack(p);
 const calcSale = (l) => { const total = l.price * l.qty; const cost = (l.cost || 0) * lineUnits(l); const profit = total - cost; return { total, cost, profit, pc: pct(profit, cost) }; };
-function setSaleCells(tr, c) {
-  tr.querySelector(".lt").textContent = fmt(c.total);
-  const pf = tr.querySelector(".pf");
-  pf.textContent = fmt(c.profit); pf.className = "pf " + (c.profit >= 0 ? "profit-pos" : "profit-neg");
-  tr.querySelector(".pp").textContent = pctTxt(c.pc);
-}
+function setSaleCells(tr, c) { tr.querySelector(".lt").textContent = fmt(c.total); }
 
 function renderSale(keepFocus) {
   const body = $("saleBody");
   const active = document.activeElement;
   const focusInfo = keepFocus && active && active.closest("#saleBody") ? { r: active.closest("tr").dataset.i, c: active.dataset.c } : null;
   if (!saleLines.length) {
-    body.innerHTML = `<tr><td colspan="8" class="muted">القائمة فارغة.</td></tr>`;
+    body.innerHTML = `<tr><td colspan="6" class="muted">القائمة فارغة.</td></tr>`;
     updateSaleTotals();
     return;
   }
@@ -467,7 +534,7 @@ function renderSale(keepFocus) {
       <td><input type="number" data-c="q" min="0" step="any" value="${l.qty}" /></td>
       <td><input type="number" data-c="p" min="0" step="any" value="${Math.round(l.price * 100) / 100}" data-focus="saleSearch" /></td>
       <td><select data-c="m" ${Number(l.packSize) === 1 ? "disabled" : ""}><option value="pack" ${l.mode === "pack" ? "selected" : ""}>عبوة</option><option value="unit" ${l.mode === "unit" ? "selected" : ""}>شريط</option></select></td>
-      <td class="lt"></td><td class="pf"></td><td class="pp"></td>
+      <td class="lt"></td>
       <td><button type="button" class="btn red sm" data-c="d" tabindex="-1">حذف</button></td>`;
     const q = tr.querySelector('[data-c="q"]'), pr = tr.querySelector('[data-c="p"]'), m = tr.querySelector('[data-c="m"]');
     const check = () => { q.classList.toggle("over", !p || lineUnits(l) > Number(p.qty || 0) + 1e-6); };
@@ -495,10 +562,34 @@ function updateSaleTotals() {
   let tot = 0, cost = 0;
   saleLines.forEach((l) => { const c = calcSale(l); tot += c.total; cost += c.cost; });
   $("saleTotal").textContent = fmt(tot);
-  $("saleProfit").textContent = fmt(tot - cost);
-  $("salePct").textContent = pctTxt(pct(tot - cost, cost));
+  renderSaleWins();
   $("saleCount").textContent = saleLines.length ? `${saleLines.length} صنف` : "";
 }
+
+let sWins = [], sActive = 0, sWinSeq = 0;
+function initSaleWins() { sWins = []; sWinSeq = 1; sWins.push({ name: "نقطة بيع 1", lines: [] }); sActive = 0; saleLines = sWins[0].lines; renderSale(); }
+function newSaleWin() { sWinSeq++; sWins.push({ name: `نقطة بيع ${sWinSeq}`, lines: [] }); switchSaleWin(sWins.length - 1); }
+function switchSaleWin(i) { sActive = i; saleLines = sWins[i].lines; msg($("saleMsg"), "", true); renderSale(); $("saleSearch").focus(); }
+function closeSaleWin(i) {
+  if (sWins[i].lines.length && !confirm("هذه النقطة فيها مواد لم تُعتمد. إغلاقها؟")) return;
+  sWins.splice(i, 1);
+  switchSaleWin(Math.max(0, Math.min(sActive > i ? sActive - 1 : sActive, sWins.length - 1)));
+}
+function renderSaleWins() {
+  const box = $("saleWins");
+  if (!box) return;
+  box.innerHTML = "";
+  sWins.forEach((w, i) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.tabIndex = -1;
+    b.className = "win" + (i === sActive ? " active" : "");
+    b.innerHTML = `${esc(w.name)}${w.lines.length ? ` <span class="cnt">${w.lines.length}</span>` : ""}${sWins.length > 1 ? ` <span class="x" title="إغلاق">×</span>` : ""}`;
+    b.addEventListener("click", (ev) => { if (ev.target.classList.contains("x")) closeSaleWin(i); else switchSaleWin(i); });
+    box.appendChild(b);
+  });
+}
+$("saleNewWin").addEventListener("click", newSaleWin);
+document.addEventListener("keydown", (e) => { if (e.key === "F2" && $("pane-sale").classList.contains("active")) { e.preventDefault(); newSaleWin(); } });
 
 attachSearch($("saleSearch"), $("saleList"), (p) => {
   const m = $("saleMsg");
@@ -522,18 +613,19 @@ attachSearch($("saleSearch"), $("saleList"), (p) => {
   if (q) { q.focus(); q.select(); }
 }, (text) => msg($("saleMsg"), `لا يوجد منتج بهذا الباركود/الاسم: ${text}`, false));
 
-$("saleClearBtn").addEventListener("click", () => { saleLines = []; renderSale(); msg($("saleMsg"), "", true); $("saleSearch").focus(); });
+$("saleClearBtn").addEventListener("click", () => { saleLines.splice(0); renderSale(); msg($("saleMsg"), "", true); $("saleSearch").focus(); });
 
 $("saleSaveBtn").addEventListener("click", async () => {
+  const lines = saleLines;
   const m = $("saleMsg");
-  if (!saleLines.length) return msg(m, "أضف مادة واحدة على الأقل.", false);
-  if (saleLines.some((l) => !(Number(l.qty) > 0))) return msg(m, "توجد مادة كميتها صفر.", false);
+  if (!lines.length) return msg(m, "أضف مادة واحدة على الأقل.", false);
+  if (lines.some((l) => !(Number(l.qty) > 0))) return msg(m, "توجد مادة كميتها صفر.", false);
   const btn = $("saleSaveBtn"); btn.disabled = true;
   try {
     const need = new Map();
-    saleLines.forEach((l) => need.set(l.id, (need.get(l.id) || 0) + lineUnits(l)));
+    lines.forEach((l) => need.set(l.id, (need.get(l.id) || 0) + lineUnits(l)));
     const no = genNo("S");
-    const items = saleLines.map((l) => { const c = calcSale(l); return { drugId: l.id, tradeName: l.name, barcode: l.barcode, mode: l.mode, packSize: l.packSize, qty: Number(l.qty), price: Number(l.price), costPrice: Number(l.cost || 0), lineTotal: c.total, lineCost: c.cost, lineProfit: c.profit }; });
+    const items = lines.map((l) => { const c = calcSale(l); return { drugId: l.id, tradeName: l.name, barcode: l.barcode, mode: l.mode, packSize: l.packSize, qty: Number(l.qty), price: Number(l.price), costPrice: Number(l.cost || 0), lineTotal: c.total, lineCost: c.cost, lineProfit: c.profit }; });
     const total = items.reduce((s, x) => s + x.lineTotal, 0);
     const totalCost = items.reduce((s, x) => s + x.lineCost, 0);
     const totalProfit = total - totalCost;
@@ -550,8 +642,8 @@ $("saleSaveBtn").addEventListener("click", async () => {
       snaps.forEach((x) => tx.update(x.ref, { qty: r6(x.cur - x.units), updatedAt: serverTimestamp() }));
       tx.set(doc(collection(db, "sales")), { listNo: no, listDate: todayISO(), type: "sale", items, totalAmount: total, totalCost, totalProfit, profitPct: pct(totalProfit, totalCost), createdAt: serverTimestamp() });
     });
-    msg(m, `تم اعتماد القائمة ${no} — الإجمالي: ${fmt(total)} | الربح: ${fmt(totalProfit)} (${pctTxt(pct(totalProfit, totalCost))})`, true);
-    saleLines = [];
+    msg(m, `تم اعتماد القائمة ${no} — الإجمالي: ${fmt(total)} `, true);
+    lines.splice(0);
     renderSale();
     $("saleSearch").focus();
   } catch (err) {
@@ -777,7 +869,8 @@ function renderStock() {
       <td><strong>${fmt(q)}</strong></td><td>${packsText(p)}</td><td>${fmt(minOf(p))}</td>
       <td class="${sell >= cost ? "profit-pos" : "profit-neg"}">${fmt((sell - cost) * q)}</td><td>${pctTxt(pct(sell - cost, cost))}</td>
       <td>${esc(p.expiry || "—")}</td><td>${statusBadge(p)}</td>
-      <td><button type="button" class="btn sec sm" data-a="c" tabindex="-1">جرد الرصيد</button> <button type="button" class="btn sec sm" data-a="e" tabindex="-1">المكان / الحد</button> <button type="button" class="btn red sm" data-a="d" tabindex="-1">حذف</button></td>`;
+      <td>${hasPerm("stock_edit") ? `<button type="button" class="btn sec sm" data-a="c" tabindex="-1">جرد الرصيد</button> <button type="button" class="btn sec sm" data-a="e" tabindex="-1">المكان / الحد</button> <button type="button" class="btn red sm" data-a="d" tabindex="-1">حذف</button>` : ""}</td>`;
+    if (hasPerm("stock_edit")) {
     tr.querySelector('[data-a="c"]').addEventListener("click", async () => {
       const v = prompt(`الرصيد الفعلي (بالعبوات، يقبل كسوراً) للمادة: ${p.tradeName}`, p.qty);
       if (v === null) return;
@@ -800,6 +893,7 @@ function renderStock() {
       if (!confirm(`حذف "${p.tradeName}" من المخزون؟`)) return;
       try { await deleteDoc(doc(db, "inventory", p.id)); } catch (err) { msg($("stMsg"), err.message, false); }
     });
+    }
     body.appendChild(tr);
   });
 }
@@ -904,30 +998,183 @@ document.querySelectorAll("[data-lm]").forEach((b) => b.addEventListener("click"
   logMode = b.dataset.lm; renderLog();
 }));
 
-/* ================= الدخول ================= */
-$("loginBtn").addEventListener("click", async () => {
-  msg($("loginMsg"), "", true);
+/* ================= حركة مادة ================= */
+let mvProd = null;
+function initMvDates() {
+  const t = new Date();
+  if (!$("mvTo").value) $("mvTo").value = dISO(t);
+  if (!$("mvFrom").value) $("mvFrom").value = dISO(new Date(t.getFullYear(), t.getMonth(), 1));
+}
+function setMvProd(p) {
+  mvProd = p;
+  $("mvSel").textContent = p ? p.tradeName : "";
+  $("mvSel").classList.toggle("hidden", !p);
+  $("mvClearSel").classList.toggle("hidden", !p);
+}
+attachSearch($("mvSearch"), $("mvList"), (p) => { setMvProd(p); $("mvFrom").focus(); }, null);
+$("mvClearSel").addEventListener("click", () => { setMvProd(null); $("mvSearch").focus(); });
+const sameProd = (it) => !mvProd || it.drugId === mvProd.id || String(it.tradeName || "").trim().toLowerCase() === String(mvProd.tradeName || "").trim().toLowerCase();
+
+$("mvGo").addEventListener("click", async () => {
+  let from = $("mvFrom").value, to = $("mvTo").value;
+  if (!from || !to) { toast("حدّد تاريخ البداية والنهاية.", false); return; }
+  if (from > to) [from, to] = [to, from];
+  const body = $("mvBody");
+  body.innerHTML = `<tr><td colspan="9" class="muted">جاري التحميل...</td></tr>`;
   try {
-    await signInWithEmailAndPassword(auth, $("loginEmail").value.trim(), $("loginPassword").value);
+    const [s, p] = await Promise.all([
+      getDocs(query(collection(db, "sales"), where("listDate", ">=", from), where("listDate", "<=", to))),
+      getDocs(query(collection(db, "purchases"), where("listDate", ">=", from), where("listDate", "<=", to)))
+    ]);
+    const recs = [...s.docs.map((x) => ({ kind: "sale", id: x.id, ...x.data() })), ...p.docs.map((x) => ({ kind: "purchase", id: x.id, ...x.data() }))];
+    const rows = [];
+    recs.forEach((r) => rowItems(r).forEach((it) => { if (sameProd(it)) rows.push({ r, it }); }));
+    rows.sort((a, b) => String(a.r.listDate).localeCompare(String(b.r.listDate)) || rowMs(a.r) - rowMs(b.r));
+    let inB = 0, outB = 0, saleVal = 0, profit = 0;
+    const html = [];
+    rows.forEach(({ r, it }, k) => {
+      let qtyTxt, price, total, prof = null, boxes;
+      if (r.kind === "sale") {
+        const sg = sgn(r);
+        const unit = it.mode === "unit";
+        boxes = Number(it.qty || 0) * (unit ? 1 / Number(it.packSize || 1) : 1) * sg;
+        price = Number(it.price ?? it.sellPrice ?? 0);
+        total = sg * Number(it.lineTotal ?? price * Number(it.qty || 0));
+        prof = it.lineProfit !== undefined ? sg * Number(it.lineProfit) : null;
+        outB += boxes; saleVal += total; if (prof !== null) profit += prof;
+        qtyTxt = `${fmt(it.qty)} ${unit ? "شريط" : "عبوة"}`;
+      } else {
+        const n = Number(it.packs ?? it.qty ?? 0);
+        boxes = n; inB += n;
+        price = Number(it.costPrice || 0); total = price * n;
+        qtyTxt = `${fmt(n)} عبوة`;
+      }
+      html.push(`<tr class="click" tabindex="0" data-k="${k}"><td>${esc(r.listDate || "")}</td><td>${timeTxt(r)}</td><td><span class="badge ${r.kind === "purchase" ? "b-warn" : r.type === "return" ? "b-bad" : "b-ok"}">${kindLabel(r)}</span></td><td>${esc(r.listNo || "—")}</td><td><strong>${esc(it.tradeName)}</strong></td><td>${qtyTxt}</td><td>${fmt(price)}</td><td>${fmt(total)}</td><td>${prof === null ? "—" : `<span class="${prof >= 0 ? "profit-pos" : "profit-neg"}">${fmt(prof)}</span>`}</td></tr>`);
+    });
+    $("mvIn").textContent = fmt(inB);
+    $("mvOut").textContent = fmt(outB);
+    $("mvNet").textContent = fmt(inB - outB);
+    $("mvSaleVal").textContent = fmt(saleVal);
+    $("mvProfit").textContent = fmt(profit);
+    if (!rows.length) { body.innerHTML = `<tr><td colspan="9" class="muted">لا توجد حركة في هذه الفترة.</td></tr>`; return; }
+    body.innerHTML = html.join("");
+    body.querySelectorAll("tr.click").forEach((tr) => {
+      const open = () => showLog(rows[Number(tr.dataset.k)].r);
+      tr.addEventListener("click", open);
+      tr.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); open(); } });
+    });
   } catch (err) {
-    msg($("loginMsg"), "فشل تسجيل الدخول: تحقق من البريد وكلمة المرور.", false);
+    body.innerHTML = `<tr><td colspan="9" class="err">${esc(err.code || "")} ${esc(err.message)}</td></tr>`;
   }
+});
+
+/* ================= الموظفون والصلاحيات ================= */
+const DOMAIN = "pharmacy.local";
+const PERM_LABELS = { stock: "جرد المخزون", stock_edit: "تعديل وحذف في الجرد", log: "السجل اليومي", movement: "حركة مادة" };
+const uname = (email) => String(email || "").replace("@" + DOMAIN, "");
+
+async function loadStaff() {
+  if (!me || me.role !== "admin") return;
+  const box = $("stfList");
+  box.innerHTML = `<div class="muted">جاري التحميل...</div>`;
+  try {
+    const snap = await getDocs(collection(db, "users"));
+    box.innerHTML = "";
+    snap.docs.forEach((d) => {
+      const u = d.data(), id = d.id;
+      const isAdm = u.role === "admin";
+      const div = document.createElement("div");
+      div.className = "box staff";
+      div.innerHTML = `
+        <div class="row" style="justify-content:space-between">
+          <div><strong>${esc(u.name || "بدون اسم")}</strong> — <span dir="ltr">${esc(uname(u.email))}</span>
+            <span class="badge ${isAdm ? "b-warn" : "b-ok"}">${isAdm ? "مدير" : "موظف"}</span>
+            <span class="badge ${u.active ? "b-ok" : "b-bad"}">${u.active ? "نشط" : "موقوف"}</span></div>
+          ${id !== me.uid ? `<button type="button" class="btn ${u.active ? "red" : "sec"} sm" data-a="t" tabindex="-1">${u.active ? "إيقاف الحساب" : "تفعيل الحساب"}</button>` : ""}
+        </div>
+        ${isAdm ? `<small class="muted">المدير يملك جميع الصلاحيات.</small>` : `<div class="perms">${Object.entries(PERM_LABELS).map(([k, l]) => `<label><input type="checkbox" data-p="${k}" ${(u.permissions || []).includes(k) ? "checked" : ""}/> ${l}</label>`).join("")}</div>`}`;
+      const t = div.querySelector('[data-a="t"]');
+      if (t) t.addEventListener("click", async () => {
+        try { await updateDoc(doc(db, "users", id), { active: !u.active, updatedAt: serverTimestamp() }); loadStaff(); }
+        catch (err) { toast(err.message, false); }
+      });
+      div.querySelectorAll("[data-p]").forEach((cb) => cb.addEventListener("change", async () => {
+        const perms = ["sale", "purchase", "query", ...[...div.querySelectorAll("[data-p]:checked")].map((x) => x.dataset.p)];
+        try { await updateDoc(doc(db, "users", id), { permissions: perms, updatedAt: serverTimestamp() }); toast("تم حفظ الصلاحيات.", true); }
+        catch (err) { toast(err.message, false); }
+      }));
+      box.appendChild(div);
+    });
+  } catch (err) { box.innerHTML = `<div class="err">${esc(err.code || "")} ${esc(err.message)}</div>`; }
+}
+
+$("stfCreateBtn").addEventListener("click", async () => {
+  if (!me || me.role !== "admin") return;
+  const m = $("stfMsg");
+  const name = $("stfName").value.trim();
+  const user = $("stfUser").value.trim().toLowerCase();
+  const pass = $("stfPass").value;
+  if (!name) return msg(m, "اكتب اسم الموظف.", false);
+  if (!/^[a-z0-9._-]{3,}$/.test(user)) return msg(m, "اسم المستخدم: 3 أحرف فأكثر إنجليزية أو أرقام بدون مسافات.", false);
+  if (pass.length < 6) return msg(m, "كلمة المرور 6 أحرف على الأقل.", false);
+  const perms = ["sale", "purchase", "query", ...[...document.querySelectorAll('input[name="stfperm"]:checked')].map((x) => x.value)];
+  const btn = $("stfCreateBtn"); btn.disabled = true;
+  const sec = initializeApp(app.options, "Secondary-" + Date.now());
+  try {
+    const sAuth = getAuth(sec);
+    const email = `${user}@${DOMAIN}`;
+    const cred = await createUserWithEmailAndPassword(sAuth, email, pass);
+    await setDoc(doc(db, "users", cred.user.uid), { name, email, role: "staff", active: true, permissions: perms, createdAt: serverTimestamp() });
+    await signOut(sAuth);
+    msg(m, `تم إنشاء الحساب: ${user}`, true);
+    ["stfName", "stfUser", "stfPass"].forEach((id) => ($(id).value = ""));
+    document.querySelectorAll('input[name="stfperm"]').forEach((x) => (x.checked = false));
+    loadStaff();
+  } catch (err) {
+    msg(m, err.code === "auth/email-already-in-use" ? "اسم المستخدم مستخدم مسبقاً." : (err.code || "") + " " + (err.message || ""), false);
+  } finally { btn.disabled = false; await deleteApp(sec); }
+});
+
+/* ================= الدخول ================= */
+let loginError = "";
+$("loginBtn").addEventListener("click", async () => {
+  $("loginMsg").textContent = "";
+  const id = $("loginEmail").value.trim(), pw = $("loginPassword").value;
+  if (!id || !pw) { $("loginMsg").textContent = "أدخل اسم المستخدم وكلمة المرور."; return; }
+  const email = id.includes("@") ? id : `${id.toLowerCase()}@${DOMAIN}`;
+  try { await signInWithEmailAndPassword(auth, email, pw); }
+  catch (err) { $("loginMsg").textContent = "فشل تسجيل الدخول: تحقق من اسم المستخدم وكلمة المرور."; }
 });
 $("logoutBtn").addEventListener("click", () => signOut(auth));
 
-onAuthStateChanged(auth, (u) => {
-  if (u) {
-    $("loginView").classList.add("hidden");
-    $("app").classList.remove("hidden");
-    startInventory();
-    setTimeout(() => $("saleSearch").focus(), 50);
-  } else {
+onAuthStateChanged(auth, async (u) => {
+  if (!u) {
     if (unsub) { unsub(); unsub = null; }
-    inv = []; saleLines = []; purLines = [];
+    me = null; inv = []; purLines = []; sWins = []; saleLines = [];
     $("app").classList.add("hidden");
     $("loginView").classList.remove("hidden");
+    if (loginError) { $("loginMsg").textContent = loginError; loginError = ""; }
     $("loginEmail").focus();
+    return;
   }
+  try {
+    const snap = await getDoc(doc(db, "users", u.uid));
+    if (!snap.exists()) { loginError = "لا يوجد ملف صلاحيات لهذا الحساب. اطلب من المدير إنشاءه."; await signOut(auth); return; }
+    const d = snap.data();
+    if (!d.active) { loginError = "هذا الحساب موقوف."; await signOut(auth); return; }
+    me = { uid: u.uid, name: d.name || "", role: d.role === "admin" ? "admin" : "staff", permissions: Array.isArray(d.permissions) ? d.permissions : [] };
+  } catch (err) {
+    loginError = "تعذر تحميل الصلاحيات: " + (err.code || err.message);
+    await signOut(auth); return;
+  }
+  document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("hidden", b.dataset.tab === "staff" ? me.role !== "admin" : !hasPerm(b.dataset.tab)));
+  $("whoami").textContent = `${me.name || "مستخدم"} (${me.role === "admin" ? "مدير" : "موظف"})`;
+  $("loginView").classList.add("hidden");
+  $("app").classList.remove("hidden");
+  startInventory();
+  initSaleWins();
+  const first = document.querySelector(".tab:not(.hidden)");
+  if (first) first.click();
 });
 </script>
 </body>
