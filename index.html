@@ -72,6 +72,11 @@
   #toast { position:fixed; bottom:18px; left:50%; transform:translateX(-50%); padding:12px 20px; border-radius:12px; color:#fff; font-weight:700; z-index:200; box-shadow:0 8px 24px rgba(0,0,0,.3); display:none; max-width:92vw; }
   #toast.ok { background:#15803d; } #toast.err { background:#b91c1c; }
   .profit-pos { color:#15803d; font-weight:800; }
+  tr.click { cursor:pointer; } tr.click:hover, tr.click:focus { background:#ecfdf5; outline:none; }
+  .mbd { position:fixed; inset:0; background:rgba(15,23,42,.55); display:none; align-items:center; justify-content:center; padding:14px; z-index:150; }
+  .mbd.open { display:flex; }
+  .modal { background:#fff; border-radius:16px; width:100%; max-width:860px; max-height:90vh; overflow:auto; padding:18px; box-shadow:0 20px 50px rgba(0,0,0,.35); }
+  .modal-h { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:10px; flex-wrap:wrap; }
   .hint { font-size:12px; color:var(--mut); margin:4px 0 10px; }
 </style>
 </head>
@@ -98,6 +103,7 @@
     <button class="tab" data-tab="purchase">شراء</button>
     <button class="tab" data-tab="query">استعلام عن الرصيد</button>
     <button class="tab" data-tab="stock">جرد المخزون</button>
+    <button class="tab" data-tab="log">السجل اليومي</button>
     <button class="logout" id="logoutBtn">خروج</button>
   </div>
 
@@ -207,13 +213,53 @@
       </div>
       <div id="stMsg" class="msg"></div>
     </section>
+
+    <!-- ===== السجل اليومي ===== -->
+    <section class="pane" id="pane-log" data-first="logDate">
+      <h2>السجل اليومي لقوائم البيع والشراء</h2>
+      <div class="row">
+        <button class="btn sec" id="logPrev">اليوم السابق</button>
+        <input type="date" id="logDate" style="max-width:170px" data-focus="logToday" />
+        <button class="btn sec" id="logNext">اليوم التالي</button>
+        <button class="btn sec" id="logToday">اليوم</button>
+        <div class="chips">
+          <button class="chip active" data-lm="all">الكل</button>
+          <button class="chip" data-lm="sale">البيع</button>
+          <button class="chip" data-lm="purchase">الشراء</button>
+        </div>
+      </div>
+      <div class="stats" style="margin-top:12px">
+        <div class="stat"><div class="l">قوائم البيع</div><div class="v" id="lgSaleN">0</div></div>
+        <div class="stat"><div class="l">إجمالي البيع</div><div class="v" id="lgSaleT">0</div></div>
+        <div class="stat"><div class="l">قوائم الشراء</div><div class="v" id="lgPurN">0</div></div>
+        <div class="stat"><div class="l">إجمالي الشراء</div><div class="v" id="lgPurT">0</div></div>
+      </div>
+      <div class="hint">انقر على أي قائمة لعرض تفاصيلها.</div>
+      <div class="tw">
+        <table>
+          <thead><tr><th>النوع</th><th>رقم القائمة</th><th>التاريخ</th><th>الوقت</th><th>عدد المواد</th><th>الإجمالي</th></tr></thead>
+          <tbody id="logBody"><tr><td colspan="6" class="muted">جاري التحميل...</td></tr></tbody>
+        </table>
+      </div>
+    </section>
   </main>
+</div>
+
+<div class="mbd" id="logModal">
+  <div class="modal">
+    <div class="modal-h">
+      <div><h2 id="lmTitle" style="margin:0"></h2><small class="muted" id="lmSub"></small></div>
+      <button class="btn sec" id="lmClose">إغلاق</button>
+    </div>
+    <div class="tw"><table><thead id="lmHead"></thead><tbody id="lmBody"></tbody></table></div>
+    <div class="total" id="lmTotal"></div>
+  </div>
 </div>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-import { getFirestore, doc, addDoc, updateDoc, deleteDoc, collection, onSnapshot, increment, serverTimestamp, writeBatch, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { getFirestore, doc, addDoc, updateDoc, deleteDoc, collection, onSnapshot, query, where, getDocs, increment, serverTimestamp, writeBatch, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyCwzx6xjsYJARjMriX90RNI0190ltHy_eo",
@@ -231,7 +277,8 @@ const db = getFirestore(app);
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = (n) => Number(n || 0).toLocaleString("en-US", { maximumFractionDigits: 2 });
-const todayISO = () => new Date().toISOString().slice(0, 10);
+const dISO = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const todayISO = () => dISO(new Date());
 const genNo = (p) => `${p}-${new Date().toISOString().replace(/[-:T.Z]/g, "").slice(2, 12)}-${Math.floor(100 + Math.random() * 900)}`;
 const pack = (p) => Math.max(Number(p.packSize) || 1, 0.0001);
 let toastT;
@@ -362,6 +409,7 @@ document.addEventListener("keydown", (e) => {
 document.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => {
   document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("active", x === b));
   document.querySelectorAll(".pane").forEach((p) => p.classList.toggle("active", p.id === "pane-" + b.dataset.tab));
+  if (b.dataset.tab === "log") { if (!$("logDate").value) $("logDate").value = todayISO(); loadLog(); }
   const first = $("pane-" + b.dataset.tab).dataset.first;
   if (first) setTimeout(() => $(first).focus(), 30);
 }));
@@ -693,6 +741,86 @@ $("stSearch").addEventListener("input", renderStock);
 document.querySelectorAll("[data-mode]").forEach((b) => b.addEventListener("click", () => {
   document.querySelectorAll("[data-mode]").forEach((x) => x.classList.toggle("active", x === b));
   stMode = b.dataset.mode; renderStock();
+}));
+
+/* ================= السجل اليومي ================= */
+let logRows = [], logMode = "all";
+const rowMs = (r) => (r.createdAt && r.createdAt.toMillis ? r.createdAt.toMillis() : 0);
+const timeTxt = (r) => (rowMs(r) ? new Date(rowMs(r)).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: true }) : "—");
+const rowItems = (r) => r.items || (r.tradeName ? [{ tradeName: r.tradeName, packs: r.qty, costPrice: r.costPrice, sellPrice: r.sellPrice, expiry: r.expiry }] : []);
+const rowTotal = (r) => (r.kind === "sale" ? Number(r.totalAmount || 0) : Number(r.totalCost || 0));
+const kindLabel = (r) => (r.kind === "purchase" ? "شراء" : r.type === "return" ? "مرتجع" : "بيع");
+
+async function loadLog() {
+  const d = $("logDate").value || todayISO();
+  $("logBody").innerHTML = `<tr><td colspan="6" class="muted">جاري التحميل...</td></tr>`;
+  try {
+    const [s, p] = await Promise.all([
+      getDocs(query(collection(db, "sales"), where("listDate", "==", d))),
+      getDocs(query(collection(db, "purchases"), where("listDate", "==", d)))
+    ]);
+    logRows = [...s.docs.map((x) => ({ kind: "sale", id: x.id, ...x.data() })), ...p.docs.map((x) => ({ kind: "purchase", id: x.id, ...x.data() }))];
+    logRows.sort((a, b) => rowMs(b) - rowMs(a));
+    renderLog();
+  } catch (err) {
+    $("logBody").innerHTML = `<tr><td colspan="6" class="err">${esc(err.code || "")} ${esc(err.message)}</td></tr>`;
+  }
+}
+function renderLog() {
+  const sales = logRows.filter((r) => r.kind === "sale"), purs = logRows.filter((r) => r.kind === "purchase");
+  $("lgSaleN").textContent = fmt(sales.length);
+  $("lgSaleT").textContent = fmt(sales.reduce((t, r) => t + (r.type === "return" ? -1 : 1) * rowTotal(r), 0));
+  $("lgPurN").textContent = fmt(purs.length);
+  $("lgPurT").textContent = fmt(purs.reduce((t, r) => t + rowTotal(r), 0));
+  const list = logRows.filter((r) => logMode === "all" || r.kind === logMode);
+  const body = $("logBody");
+  if (!list.length) { body.innerHTML = `<tr><td colspan="6" class="muted">لا توجد قوائم في هذا اليوم.</td></tr>`; return; }
+  body.innerHTML = "";
+  list.forEach((r) => {
+    const tr = document.createElement("tr");
+    tr.className = "click"; tr.tabIndex = 0;
+    const cls = r.kind === "purchase" ? "b-warn" : r.type === "return" ? "b-bad" : "b-ok";
+    tr.innerHTML = `<td><span class="badge ${cls}">${kindLabel(r)}</span></td><td><strong>${esc(r.listNo || "—")}</strong></td><td>${esc(r.listDate || "")}</td><td>${timeTxt(r)}</td><td>${rowItems(r).length}</td><td><strong>${fmt(rowTotal(r))}</strong></td>`;
+    tr.addEventListener("click", () => showLog(r));
+    tr.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); showLog(r); } });
+    body.appendChild(tr);
+  });
+}
+function showLog(r) {
+  $("lmTitle").textContent = `${kindLabel(r)} — ${r.listNo || ""}`;
+  $("lmSub").textContent = `${r.listDate || ""} · ${timeTxt(r)}`;
+  const items = rowItems(r);
+  if (r.kind === "sale") {
+    $("lmHead").innerHTML = `<tr><th>المنتج</th><th>الباركود</th><th>الكمية</th><th>التعبئة</th><th>السعر</th><th>الإجمالي</th></tr>`;
+    $("lmBody").innerHTML = items.map((it) => {
+      const price = Number(it.price ?? it.sellPrice ?? 0);
+      return `<tr><td><strong>${esc(it.tradeName)}</strong></td><td>${esc(it.barcode || "—")}</td><td>${fmt(it.qty)}</td><td>${it.mode === "unit" ? "شريط" : "عبوة"}</td><td>${fmt(price)}</td><td>${fmt(it.lineTotal ?? price * Number(it.qty || 0))}</td></tr>`;
+    }).join("");
+    $("lmTotal").innerHTML = `<span>الإجمالي: <b class="n">${fmt(r.totalAmount)}</b></span>`;
+  } else {
+    $("lmHead").innerHTML = `<tr><th>المنتج</th><th>الباركود</th><th>الشراء</th><th>البيع</th><th>الاكسباير</th><th>عبوات</th><th>إجمالي الشراء</th><th>الربح</th><th>النسبة</th></tr>`;
+    $("lmBody").innerHTML = items.map((it) => {
+      const c = Number(it.costPrice || 0), sl = Number(it.sellPrice || 0), n = Number(it.packs ?? it.qty ?? 0);
+      return `<tr><td><strong>${esc(it.tradeName)}</strong></td><td>${esc(it.barcode || "—")}</td><td>${fmt(c)}</td><td>${fmt(sl)}</td><td>${esc(it.expiry || "—")}</td><td>${fmt(n)}</td><td>${fmt(c * n)}</td><td class="profit-pos">${fmt((sl - c) * n)}</td><td>${pctTxt(pct(sl - c, c))}</td></tr>`;
+    }).join("");
+    const tc = items.reduce((t, it) => t + Number(it.costPrice || 0) * Number(it.packs ?? it.qty ?? 0), 0);
+    const ts2 = items.reduce((t, it) => t + Number(it.sellPrice || 0) * Number(it.packs ?? it.qty ?? 0), 0);
+    $("lmTotal").innerHTML = `<span>إجمالي الشراء: <b class="n">${fmt(tc)}</b></span><span>إجمالي البيع: <b class="n">${fmt(ts2)}</b></span><span>الربح: <b class="n">${fmt(ts2 - tc)}</b></span><span>النسبة: <b class="n">${pctTxt(pct(ts2 - tc, tc))}</b></span>`;
+  }
+  $("logModal").classList.add("open");
+}
+const closeLog = () => $("logModal").classList.remove("open");
+$("lmClose").addEventListener("click", closeLog);
+$("logModal").addEventListener("click", (e) => { if (e.target === $("logModal")) closeLog(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeLog(); });
+$("logDate").addEventListener("change", loadLog);
+const shiftDay = (n) => { const d = new Date(($("logDate").value || todayISO()) + "T00:00:00"); d.setDate(d.getDate() + n); $("logDate").value = dISO(d); loadLog(); };
+$("logPrev").addEventListener("click", () => shiftDay(-1));
+$("logNext").addEventListener("click", () => shiftDay(1));
+$("logToday").addEventListener("click", () => { $("logDate").value = todayISO(); loadLog(); });
+document.querySelectorAll("[data-lm]").forEach((b) => b.addEventListener("click", () => {
+  document.querySelectorAll("[data-lm]").forEach((x) => x.classList.toggle("active", x === b));
+  logMode = b.dataset.lm; renderLog();
 }));
 
 /* ================= الدخول ================= */
