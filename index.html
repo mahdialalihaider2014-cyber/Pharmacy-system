@@ -31,7 +31,10 @@
 
   /* حقول */
   input, select { padding:9px 10px; border:1px solid var(--bd); border-radius:9px; font:14px inherit; font-family:inherit; background:#fff; width:100%; }
-  input:focus, select:focus, button:focus-visible { outline:none; border-color:var(--g2); box-shadow:0 0 0 3px rgba(22,163,74,.25); }
+  input:focus, select:focus { outline:none; border:2px solid #ea580c; background:#fff7c2 !important; box-shadow:0 0 0 4px rgba(234,88,12,.35); }
+  button:focus-visible { outline:3px solid #ea580c; outline-offset:2px; box-shadow:0 0 0 5px rgba(234,88,12,.3); }
+  .tab:focus-visible { outline:3px solid #fde047; }
+  td:has(input:focus), td:has(select:focus) { background:#fff7c2; }
   input[readonly] { background:#f1f5f9; color:#334155; }
   label.f { display:grid; gap:3px; font-size:12px; color:var(--mut); font-weight:600; }
   .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-bottom:12px; }
@@ -46,7 +49,7 @@
   .sl { position:absolute; top:100%; right:0; left:0; background:#fff; border:1px solid var(--g2); border-radius:10px; box-shadow:0 10px 24px rgba(0,0,0,.18); z-index:30; max-height:300px; overflow-y:auto; display:none; }
   .sl.open { display:block; }
   .sl div { padding:8px 12px; cursor:pointer; border-bottom:1px solid #f1f5f9; font-size:14px; }
-  .sl div.hi, .sl div:hover { background:#dcfce7; }
+  .sl div.hi, .sl div:hover { background:#fde047; border-right:5px solid #ea580c; }
   .bigsearch { font-size:17px; padding:12px 14px; }
 
   /* جداول */
@@ -72,7 +75,7 @@
   #toast { position:fixed; bottom:18px; left:50%; transform:translateX(-50%); padding:12px 20px; border-radius:12px; color:#fff; font-weight:700; z-index:200; box-shadow:0 8px 24px rgba(0,0,0,.3); display:none; max-width:92vw; }
   #toast.ok { background:#15803d; } #toast.err { background:#b91c1c; }
   .profit-pos { color:#15803d; font-weight:800; }
-  tr.click { cursor:pointer; } tr.click:hover, tr.click:focus { background:#ecfdf5; outline:none; }
+  tr.click { cursor:pointer; } tr.click:hover, tr.click:focus { background:#fde047; outline:none; }
   .mbd { position:fixed; inset:0; background:rgba(15,23,42,.55); display:none; align-items:center; justify-content:center; padding:14px; z-index:150; }
   .mbd.open { display:flex; }
   .modal { background:#fff; border-radius:16px; width:100%; max-width:860px; max-height:90vh; overflow:auto; padding:18px; box-shadow:0 20px 50px rgba(0,0,0,.35); }
