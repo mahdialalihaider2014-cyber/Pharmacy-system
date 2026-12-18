@@ -1123,7 +1123,14 @@ $("stfCreateBtn").addEventListener("click", async () => {
   try {
     const sAuth = getAuth(sec);
     const email = `${user}@${DOMAIN}`;
-    const cred = await createUserWithEmailAndPassword(sAuth, email, pass);
+    let cred;
+    try { cred = await createUserWithEmailAndPassword(sAuth, email, pass); }
+    catch (e1) {
+      if (e1.code !== "auth/email-already-in-use") throw e1;
+      // حساب أُنشئ سابقاً دون ملف صلاحيات (فشل الحفظ بسبب القواعد): نكمل إنشاء ملفه
+      try { cred = await signInWithEmailAndPassword(sAuth, email, pass); } catch (_) { throw e1; }
+      if ((await getDoc(doc(db, "users", cred.user.uid))).exists()) throw e1;
+    }
     await setDoc(doc(db, "users", cred.user.uid), { name, email, role: "staff", active: true, permissions: perms, createdAt: serverTimestamp() });
     await signOut(sAuth);
     msg(m, `تم إنشاء الحساب: ${user}`, true);
