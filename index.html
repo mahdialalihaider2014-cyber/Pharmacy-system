@@ -342,6 +342,31 @@
   </main>
 </div>
 
+<div class="mbd" id="editModal">
+  <div class="modal" style="max-width:720px">
+    <div class="modal-h">
+      <div><h2 style="margin:0">تعديل بيانات المادة</h2><small class="muted">Enter: الحقل التالي — وفي آخر حقل يحفظ</small></div>
+      <button class="btn sec" id="edClose" tabindex="-1">إغلاق</button>
+    </div>
+    <div class="grid">
+      <label class="f">اسم المنتج<input id="edName" /></label>
+      <label class="f">الباركود<input id="edBarcode" /></label>
+      <label class="f">سعر الشراء (للعبوة)<input id="edCost" type="number" min="0" step="any" /></label>
+      <label class="f">سعر البيع (للعبوة)<input id="edSell" type="number" min="0" step="any" /></label>
+      <label class="f">التعبئة (عدد الأشرطة بالعبوة)<input id="edPack" type="number" min="1" step="any" /></label>
+      <label class="f">الرصيد (عبوات)<input id="edQty" type="number" min="0" step="any" /></label>
+      <label class="f">أقل كمية (عبوات)<input id="edMin" type="number" min="0" step="any" /></label>
+      <label class="f">مكان المادة<input id="edLoc" list="locList" /></label>
+      <label class="f">الاكسباير<input id="edExp" type="date" data-click="edSave" /></label>
+    </div>
+    <div class="total" id="edCalc">—</div>
+    <div class="row">
+      <button class="btn" id="edSave">حفظ التعديلات</button>
+      <button class="btn red" id="edDelete" tabindex="-1">حذف المادة</button>
+    </div>
+  </div>
+</div>
+
 <div class="mbd" id="logModal">
   <div class="modal">
     <div class="modal-h">
@@ -477,7 +502,7 @@ document.addEventListener("keydown", (e) => {
   if (e.defaultPrevented) return;
   const el = document.activeElement;
   if (!el || !["INPUT", "SELECT", "BUTTON"].includes(el.tagName)) return;
-  const scope = el.closest(".pane, #loginView");
+  const scope = el.closest(".pane, #loginView, .modal");
   if (!scope) return;
   const fields = [...scope.querySelectorAll("input:not([readonly]):not([type=hidden]):not([disabled]), select:not([disabled]), button:not([disabled]):not(.hidden):not([tabindex='-1'])")]
     .filter((x) => x.offsetParent !== null);
@@ -881,6 +906,9 @@ function renderStock() {
       <td>${esc(p.expiry || "—")}</td><td>${statusBadge(p)}</td>
       <td>${hasPerm("stock_edit") ? `<button type="button" class="btn sec sm" data-a="c" tabindex="-1">جرد الرصيد</button> <button type="button" class="btn sec sm" data-a="e" tabindex="-1">المكان / الحد</button> <button type="button" class="btn red sm" data-a="d" tabindex="-1">حذف</button>` : ""}</td>`;
     if (hasPerm("stock_edit")) {
+    tr.classList.add("click"); tr.tabIndex = 0;
+    tr.addEventListener("click", (e) => { if (!e.target.closest("button")) openEdit(p); });
+    tr.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target === tr) { e.preventDefault(); openEdit(p); } });
     tr.querySelector('[data-a="c"]').addEventListener("click", async () => {
       const v = prompt(`الرصيد الفعلي (بالعبوات، يقبل كسوراً) للمادة: ${p.tradeName}`, p.qty);
       if (v === null) return;
@@ -1055,6 +1083,53 @@ document.querySelectorAll("[data-lm]").forEach((b) => b.addEventListener("click"
   document.querySelectorAll("[data-lm]").forEach((x) => x.classList.toggle("active", x === b));
   logMode = b.dataset.lm; renderLog();
 }));
+
+/* ================= نافذة تعديل مادة ================= */
+let editId = null;
+const E = { name: $("edName"), bc: $("edBarcode"), cost: $("edCost"), sell: $("edSell"), pack: $("edPack"), qty: $("edQty"), min: $("edMin"), loc: $("edLoc"), exp: $("edExp") };
+function updateEdCalc() {
+  const c = Number(E.cost.value) || 0, sl = Number(E.sell.value) || 0, q = Number(E.qty.value) || 0;
+  $("edCalc").innerHTML = `<span>ربح العبوة: <b class="n">${fmt(sl - c)}</b></span><span>النسبة: <b class="n">${pctTxt(pct(sl - c, c))}</b></span><span>ربح الرصيد: <b class="n">${fmt((sl - c) * q)}</b></span>`;
+}
+Object.values(E).forEach((el) => el.addEventListener("input", updateEdCalc));
+function openEdit(p) {
+  editId = p.id;
+  E.name.value = p.tradeName || ""; E.bc.value = p.barcode || "";
+  E.cost.value = p.costPrice ?? 0; E.sell.value = p.sellPrice ?? 0;
+  E.pack.value = pack(p); E.qty.value = p.qty ?? 0; E.min.value = minOf(p);
+  E.loc.value = p.location || ""; E.exp.value = p.expiry || "";
+  updateEdCalc();
+  $("editModal").classList.add("open");
+  setTimeout(() => { E.name.focus(); E.name.select(); }, 30);
+}
+const closeEdit = () => { $("editModal").classList.remove("open"); editId = null; };
+$("edClose").addEventListener("click", closeEdit);
+$("editModal").addEventListener("mousedown", (e) => { if (e.target === $("editModal")) closeEdit(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeEdit(); });
+$("edSave").addEventListener("click", async () => {
+  if (!editId || !hasPerm("stock_edit")) return;
+  const name = E.name.value.trim();
+  const cost = Number(E.cost.value), sell = Number(E.sell.value), ps = Number(E.pack.value), qty = Number(E.qty.value), mn = Number(E.min.value);
+  if (!name) { toast("اسم المنتج مطلوب.", false); E.name.focus(); return; }
+  if ([cost, sell, qty, mn].some((x) => Number.isNaN(x) || x < 0) || E.cost.value === "" || E.sell.value === "" || E.qty.value === "") { toast("تحقق من الأسعار والرصيد.", false); return; }
+  if (!(ps >= 1)) { toast("التعبئة يجب أن تكون 1 فأكثر.", false); E.pack.focus(); return; }
+  const btn = $("edSave"); btn.disabled = true;
+  try {
+    await updateDoc(doc(db, "inventory", editId), {
+      tradeName: name, barcode: E.bc.value.trim(), costPrice: cost, sellPrice: sell, packSize: ps,
+      qty, minQty: Number.isNaN(mn) ? 5 : mn, location: E.loc.value.trim(), expiry: E.exp.value, updatedAt: serverTimestamp()
+    });
+    toast("تم حفظ التعديلات.", true);
+    closeEdit();
+  } catch (err) { toast((err.code || "") + " " + err.message, false); }
+  finally { btn.disabled = false; }
+});
+$("edDelete").addEventListener("click", async () => {
+  if (!editId || !hasPerm("stock_edit")) return;
+  if (!confirm(`حذف "${E.name.value}" من المخزون؟`)) return;
+  try { await deleteDoc(doc(db, "inventory", editId)); toast("تم الحذف.", true); closeEdit(); }
+  catch (err) { toast((err.code || "") + " " + err.message, false); }
+});
 
 /* ================= حركة مادة ================= */
 let mvProd = null;
