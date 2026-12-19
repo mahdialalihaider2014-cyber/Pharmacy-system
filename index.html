@@ -159,6 +159,12 @@
         </table>
       </div>
       <div class="total"><span>الإجمالي: <b class="n" id="saleTotal">0</b></span><span class="muted" id="saleCount"></span></div>
+      <div class="row" style="margin-bottom:10px">
+        <span class="muted">تقريب الكسور:</span>
+        <select id="rdStep" style="width:auto"><option value="0">بدون تقريب</option><option value="25">25</option><option value="50">50</option><option value="100">100</option><option value="250">250</option><option value="500">500</option><option value="1000">1000</option></select>
+        <select id="rdMode" style="width:auto"><option value="near">لأقرب</option><option value="up">للأعلى</option><option value="down">للأسفل</option></select>
+        <small class="muted">يُطبَّق على سعر الشريط وعلى إجمالي كل مادة في قائمة البيع</small>
+      </div>
       <div class="row">
         <button class="btn" id="saleSaveBtn">اعتماد البيع وخصم الرصيد</button>
         <button class="btn sec" id="saleClearBtn">تفريغ القائمة</button>
@@ -187,7 +193,8 @@
           <label class="f">مكان المادة في الصيدلية<input id="purLoc" list="locList" placeholder="مثال: رف 3 / ثلاجة" /></label>
           <label class="f">أقل كمية (تنبيه النواقص، بالعبوات)<input id="purMin" type="number" min="0" step="any" value="5" /></label>
           <label class="f">الرصيد الحالي (عبوات)<input id="purCurrent" readonly value="0" tabindex="-1" /></label>
-          <label class="f">الرصيد المضاف (عبوات)<input id="purAdd" type="number" min="0" step="any" data-click="purAddBtn" /></label>
+          <label class="f">الرصيد المضاف (عبوات)<input id="purAdd" type="number" min="0" step="any" /></label>
+          <label class="f">الرصيد المضاف (أشرطة)<input id="purAddStrips" type="number" min="0" step="any" data-click="purAddBtn" /></label>
         </div>
         <div class="total" id="purCalc" style="margin-top:0">—</div>
         <div class="row">
@@ -199,8 +206,8 @@
       </div>
       <div class="tw">
         <table>
-          <thead><tr><th>المنتج</th><th>الشراء</th><th>البيع</th><th>الاكسباير</th><th>التعبئة</th><th>عبوات مضافة</th><th>إجمالي الشراء</th><th>الربح</th><th>النسبة</th><th></th></tr></thead>
-          <tbody id="purBody"><tr><td colspan="10" class="muted">القائمة فارغة.</td></tr></tbody>
+          <thead><tr><th>المنتج</th><th>الشراء</th><th>البيع</th><th>الاكسباير</th><th>التعبئة</th><th>عبوات مضافة</th><th>أشرطة مضافة</th><th>إجمالي الشراء</th><th>الربح</th><th>النسبة</th><th></th></tr></thead>
+          <tbody id="purBody"><tr><td colspan="11" class="muted">القائمة فارغة.</td></tr></tbody>
         </table>
       </div>
       <div class="total"><span>إجمالي الشراء: <b class="n" id="purTotal">0</b></span><span>إجمالي البيع: <b class="n" id="purTotalSell">0</b></span><span>إجمالي الربح: <b class="n" id="purTotalProfit">0</b></span><span>النسبة: <b class="n" id="purTotalPct">0%</b></span></div>
@@ -590,8 +597,20 @@ document.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () 
 /* ================= البيع ================= */
 let saleLines = [];
 const lineUnits = (l) => Number(l.qty || 0) * (l.mode === "pack" ? 1 : 1 / Number(l.packSize || 1));
-const defaultPrice = (p, mode) => mode === "pack" ? Number(p.sellPrice || 0) : Number(p.sellPrice || 0) / pack(p);
-const calcSale = (l) => { const total = l.price * l.qty; const cost = (l.cost || 0) * lineUnits(l); const profit = total - cost; return { total, cost, profit, pc: pct(profit, cost) }; };
+function roundAmt(x) {
+  const step = Number($("rdStep").value) || 0;
+  if (!step) return x;
+  const q = x / step, mode = $("rdMode").value;
+  return (mode === "up" ? Math.ceil(q - 1e-9) : mode === "down" ? Math.floor(q + 1e-9) : Math.round(q)) * step;
+}
+const defaultPrice = (p, mode) => mode === "pack" ? Number(p.sellPrice || 0) : roundAmt(Number(p.sellPrice || 0) / pack(p));
+try { $("rdStep").value = localStorage.getItem("rdStep") || "0"; $("rdMode").value = localStorage.getItem("rdMode") || "near"; } catch (_) {}
+["rdStep", "rdMode"].forEach((id) => $(id).addEventListener("change", () => {
+  try { localStorage.setItem("rdStep", $("rdStep").value); localStorage.setItem("rdMode", $("rdMode").value); } catch (_) {}
+  sWins.forEach((w) => w.lines.forEach((l) => { if (l.mode === "unit") { const p = inv.find((x) => x.id === l.id); if (p) l.price = defaultPrice(p, "unit"); } }));
+  renderSale();
+}));
+const calcSale = (l) => { const total = roundAmt(l.price * l.qty); const cost = (l.cost || 0) * lineUnits(l); const profit = total - cost; return { total, cost, profit, pc: pct(profit, cost) }; };
 function setSaleCells(tr, c) { tr.querySelector(".lt").textContent = fmt(c.total); }
 
 function renderSale(keepFocus) {
@@ -757,7 +776,7 @@ function closePurWin(i) {
 function renderPurWins() { drawWins("purWins", pWins, pActive, switchPurWin, closePurWin); }
 $("purNewWin").addEventListener("click", newPurWin);
 document.addEventListener("keydown", (e) => { if (e.key === "F3" && $("pane-purchase").classList.contains("active")) { e.preventDefault(); newPurWin(); } });
-const P = { id: $("purId"), bc: $("purBarcode"), name: $("purName"), cost: $("purCost"), sell: $("purSell"), exp: $("purExpiry"), pack: $("purPack"), loc: $("purLoc"), min: $("purMin"), cur: $("purCurrent"), add: $("purAdd") };
+const P = { id: $("purId"), bc: $("purBarcode"), name: $("purName"), cost: $("purCost"), sell: $("purSell"), exp: $("purExpiry"), pack: $("purPack"), loc: $("purLoc"), min: $("purMin"), strips: $("purAddStrips"), cur: $("purCurrent"), add: $("purAdd") };
 
 function fillPurchaseForm(p) {
   P.id.value = p.id;
@@ -776,7 +795,7 @@ function fillPurchaseForm(p) {
 }
 function updatePurHint() {
   const cur = Number((P.cur.value || "0").replace(/,/g, "")) || 0;
-  const added = Number(P.add.value) || 0;
+  const added = (Number(P.add.value) || 0) + (Number(P.strips.value) || 0) / (Number(P.pack.value) || 1);
   $("purHint").textContent = added ? `الرصيد بعد الإضافة: ${fmt(cur + added)} عبوة` : "";
   const cost = Number(P.cost.value) || 0, sell = Number(P.sell.value) || 0;
   if (P.cost.value === "" && P.sell.value === "") { $("purCalc").textContent = "—"; return; }
@@ -785,7 +804,7 @@ function updatePurHint() {
   $("purCalc").innerHTML = `<span>ربح العبوة: <b class="n">${fmt(sell - cost)}</b></span><span>النسبة: <b class="n">${pctTxt(pct(sell - cost, cost))}</b></span>` +
     (added ? `<span>إجمالي الشراء: <b>${fmt(cost * added)}</b></span><span>إجمالي الربح: <b class="n">${fmt(prof)}</b></span>` : "");
 }
-["purAdd", "purPack", "purCost", "purSell"].forEach((id) => $(id).addEventListener("input", updatePurHint));
+["purAdd", "purAddStrips", "purPack", "purCost", "purSell"].forEach((id) => $(id).addEventListener("input", updatePurHint));
 
 attachSearch($("purSearch"), $("purList"), fillPurchaseForm, (text) => {
   clearPurForm();
@@ -794,7 +813,7 @@ attachSearch($("purSearch"), $("purList"), fillPurchaseForm, (text) => {
 });
 
 function clearPurForm() {
-  ["id", "bc", "name", "cost", "sell", "exp", "add"].forEach((k) => (P[k].value = ""));
+  ["id", "bc", "name", "cost", "sell", "exp", "add", "strips"].forEach((k) => (P[k].value = ""));
   P.pack.value = 1; P.loc.value = ""; P.min.value = 5; P.cur.value = "0"; $("purHint").textContent = ""; $("purCalc").textContent = "—";
 }
 
@@ -813,7 +832,7 @@ function updatePurTotals() {
 }
 function renderPur() {
   const body = $("purBody");
-  if (!purLines.length) { body.innerHTML = `<tr><td colspan="10" class="muted">القائمة فارغة.</td></tr>`; updatePurTotals(); return; }
+  if (!purLines.length) { body.innerHTML = `<tr><td colspan="11" class="muted">القائمة فارغة.</td></tr>`; updatePurTotals(); return; }
   body.innerHTML = "";
   purLines.forEach((l, i) => {
     const c = calcPur(l);
@@ -822,16 +841,21 @@ function renderPur() {
     tr.innerHTML = `
       <td><strong>${esc(l.name)}</strong><br><small class="muted">${esc(l.barcode || "")}${l.id ? "" : " · جديد"}</small></td>
       <td>${fmt(l.cost)}</td><td>${fmt(l.sell)}</td><td>${esc(l.expiry)}</td><td>${fmt(l.packSize)}</td>
-      <td><input type="number" min="0" step="any" value="${l.packs}" /></td>
+      <td><input type="number" min="0" step="any" data-k="b" value="${l.boxes ?? l.packs}" /></td>
+      <td><input type="number" min="0" step="any" data-k="s" value="${l.strips || 0}" /></td>
       <td class="tc">${fmt(c.tc)}</td><td class="pr profit-pos">${fmt(c.pr)}</td><td class="pc">${pctTxt(c.pc)}</td>
       <td><button type="button" class="btn sec sm" data-a="e" tabindex="-1">تعديل</button> <button type="button" class="btn red sm" data-a="d" tabindex="-1">حذف</button></td>`;
-    tr.querySelector("input").addEventListener("input", (ev) => {
-      l.packs = Number(ev.target.value) || 0;
+    const onQty = () => {
+      l.boxes = Number(tr.querySelector('[data-k="b"]').value) || 0;
+      l.strips = Number(tr.querySelector('[data-k="s"]').value) || 0;
+      l.packs = r6(l.boxes + l.strips / (Number(l.packSize) || 1));
       const k = calcPur(l);
       tr.querySelector(".tc").textContent = fmt(k.tc);
       tr.querySelector(".pr").textContent = fmt(k.pr);
       updatePurTotals();
-    });
+    };
+    tr.querySelector('[data-k="b"]').addEventListener("input", onQty);
+    tr.querySelector('[data-k="s"]').addEventListener("input", onQty);
     tr.querySelector('[data-a="d"]').addEventListener("click", () => { purLines.splice(i, 1); renderPur(); });
     tr.querySelector('[data-a="e"]').addEventListener("click", () => {
       const p = l.id ? inv.find((x) => x.id === l.id) : null;
@@ -839,7 +863,7 @@ function renderPur() {
       clearPurForm();
       if (p) P.cur.value = fmt(p.qty);
       P.id.value = l.id || ""; P.bc.value = l.barcode; P.name.value = l.name; P.cost.value = l.cost; P.sell.value = l.sell;
-      P.exp.value = l.expiry; P.pack.value = l.packSize; P.loc.value = l.loc || ""; P.min.value = l.minQ ?? 5; P.add.value = l.packs; updatePurHint(); P.cost.focus();
+      P.exp.value = l.expiry; P.pack.value = l.packSize; P.loc.value = l.loc || ""; P.min.value = l.minQ ?? 5; P.add.value = l.boxes ?? l.packs; P.strips.value = l.strips || ""; updatePurHint(); P.cost.focus();
     });
     body.appendChild(tr);
   });
@@ -850,12 +874,13 @@ $("purAddBtn").addEventListener("click", () => {
   const m = $("purMsg");
   const name = P.name.value.trim();
   const bc = P.bc.value.trim();
-  const cost = Number(P.cost.value), sell = Number(P.sell.value), packs = Number(P.add.value), ps = Number(P.pack.value) || 1;
+  const cost = Number(P.cost.value), sell = Number(P.sell.value), boxes = Number(P.add.value) || 0, strips = Number(P.strips.value) || 0, ps = Number(P.pack.value) || 1;
+  const packs = r6(boxes + strips / ps);
   if (!name) { msg(m, "اكتب اسم المنتج.", false); P.name.focus(); return; }
   if (P.cost.value === "" || cost < 0) { msg(m, "أدخل سعر الشراء.", false); P.cost.focus(); return; }
   if (P.sell.value === "" || sell < 0) { msg(m, "أدخل سعر البيع.", false); P.sell.focus(); return; }
   if (!P.exp.value) { msg(m, "أدخل تاريخ الاكسباير.", false); P.exp.focus(); return; }
-  if (!(packs > 0)) { msg(m, "أدخل الرصيد المضاف.", false); P.add.focus(); return; }
+  if (!(packs > 0)) { msg(m, "أدخل الرصيد المضاف (عبوات و/أو أشرطة).", false); P.add.focus(); return; }
   msg(m, "", true);
 
   let id = P.id.value;
@@ -867,9 +892,9 @@ $("purAddBtn").addEventListener("click", () => {
   const dup = purLines.find((l) => (id && l.id === id) || (!id && !l.id && l.name.toLowerCase() === name.toLowerCase()));
   if (dup) {
     Object.assign(dup, { barcode: bc, name, cost, sell, expiry: P.exp.value, packSize: ps, loc, minQ });
-    dup.packs += packs;
+    dup.packs = r6(dup.packs + packs); dup.boxes = (dup.boxes || 0) + boxes; dup.strips = (dup.strips || 0) + strips;
   } else {
-    purLines.push({ id, barcode: bc, name, cost, sell, expiry: P.exp.value, packSize: ps, packs, loc, minQ });
+    purLines.push({ id, barcode: bc, name, cost, sell, expiry: P.exp.value, packSize: ps, packs, boxes, strips, loc, minQ });
   }
   renderPur();
   clearPurForm();
@@ -903,7 +928,7 @@ $("purSaveBtn").addEventListener("click", async () => {
     const totalSell = plines.reduce((s, l) => s + l.sell * l.packs, 0);
     batch.set(doc(collection(db, "purchases")), {
       listNo: no, listDate: todayISO(), totalCost: total, totalSell, totalProfit: totalSell - total, profitPct: pct(totalSell - total, total), createdAt: serverTimestamp(),
-      items: plines.map((l) => ({ drugId: l.id || "", tradeName: l.name, barcode: l.barcode, costPrice: l.cost, sellPrice: l.sell, expiry: l.expiry, packSize: l.packSize, packs: l.packs, profit: (l.sell - l.cost) * l.packs, profitPct: pct(l.sell - l.cost, l.cost) }))
+      items: plines.map((l) => ({ drugId: l.id || "", tradeName: l.name, barcode: l.barcode, costPrice: l.cost, sellPrice: l.sell, expiry: l.expiry, packSize: l.packSize, packs: l.packs, boxes: l.boxes ?? l.packs, strips: l.strips || 0, profit: (l.sell - l.cost) * l.packs, profitPct: pct(l.sell - l.cost, l.cost) }))
     });
     await batch.commit();
     msg(m, `تم اعتماد قائمة الشراء ${no} — الإجمالي: ${fmt(total)}`, true);
@@ -1135,7 +1160,7 @@ function showLog(r) {
     $("lmHead").innerHTML = `<tr><th>المنتج</th><th>الباركود</th><th>الشراء</th><th>البيع</th><th>الاكسباير</th><th>عبوات</th><th>إجمالي الشراء</th><th>الربح</th><th>النسبة</th></tr>`;
     $("lmBody").innerHTML = items.map((it) => {
       const c = Number(it.costPrice || 0), sl = Number(it.sellPrice || 0), n = Number(it.packs ?? it.qty ?? 0);
-      return `<tr><td><strong>${esc(it.tradeName)}</strong></td><td>${esc(it.barcode || "—")}</td><td>${fmt(c)}</td><td>${fmt(sl)}</td><td>${esc(it.expiry || "—")}</td><td>${fmt(n)}</td><td>${fmt(c * n)}</td><td class="profit-pos">${fmt((sl - c) * n)}</td><td>${pctTxt(pct(sl - c, c))}</td></tr>`;
+      return `<tr><td><strong>${esc(it.tradeName)}</strong></td><td>${esc(it.barcode || "—")}</td><td>${fmt(c)}</td><td>${fmt(sl)}</td><td>${esc(it.expiry || "—")}</td><td>${fmt(n)}${it.strips ? `<br><small class="muted">(${fmt(it.boxes)} عبوة + ${fmt(it.strips)} شريط)</small>` : ""}</td><td>${fmt(c * n)}</td><td class="profit-pos">${fmt((sl - c) * n)}</td><td>${pctTxt(pct(sl - c, c))}</td></tr>`;
     }).join("");
     const tc = items.reduce((t, it) => t + Number(it.costPrice || 0) * Number(it.packs ?? it.qty ?? 0), 0);
     const ts2 = items.reduce((t, it) => t + Number(it.sellPrice || 0) * Number(it.packs ?? it.qty ?? 0), 0);
