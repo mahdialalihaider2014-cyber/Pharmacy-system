@@ -42,6 +42,13 @@
   .btn.sec { background:#e2e8f0; color:#0f172a; }
   .btn.red { background:#fee2e2; color:var(--red); }
   .btn.sm { padding:5px 9px; font-size:12px; }
+  .btn { transition:transform .08s, filter .08s, box-shadow .08s; }
+  .btn:active:not(:disabled) { transform:scale(.95); filter:brightness(1.35); box-shadow:inset 0 3px 8px rgba(0,0,0,.45); }
+  .btn.flash { background:#16a34a !important; color:#fff !important; transform:scale(1.03); box-shadow:0 0 0 4px rgba(22,163,74,.35); }
+  tr.rowbad td { background:#fee2e2 !important; }
+  tr.rowbad td:first-child { border-right:5px solid #b91c1c; }
+  .stk { display:block; margin-top:3px; }
+  .btn:disabled { opacity:.75; cursor:wait; }
   .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
 
   /* بحث + قائمة اقتراحات */
@@ -432,7 +439,7 @@
 <script type="module">
 import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc, collection, onSnapshot, query, where, getDocs, increment, serverTimestamp, writeBatch, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc, collection, onSnapshot, query, where, getDocs, increment, serverTimestamp, writeBatch, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyCwzx6xjsYJARjMriX90RNI0190ltHy_eo",
@@ -444,7 +451,8 @@ const firebaseConfig = {
 };
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
-const db = getFirestore(app);
+// تخزين محلي دائم: الكتابة تُحفظ فوراً على الجهاز وتُرفع للسيرفر في الخلفية (حتى لو انقطع النت أو أُغلقت الصفحة)
+const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
 
 /* ---------- أدوات ---------- */
 const $ = (id) => document.getElementById(id);
@@ -462,6 +470,12 @@ function toast(text, ok) {
   const t = $("toast");
   t.textContent = text; t.className = ok ? "ok" : "err"; t.style.display = "block";
   clearTimeout(toastT); toastT = setTimeout(() => (t.style.display = "none"), 3800);
+}
+function flashBtn(btn) {
+  if (!btn.dataset.t) btn.dataset.t = btn.textContent;
+  btn.textContent = "✓ تم الحفظ"; btn.classList.add("flash");
+  clearTimeout(btn._ft);
+  btn._ft = setTimeout(() => { btn.textContent = btn.dataset.t; btn.classList.remove("flash"); }, 900);
 }
 function msg(el, text, ok) { el.textContent = text; el.className = "msg " + (text ? (ok ? "ok" : "err") : ""); if (text) toast(text, ok); }
 const pct = (profit, base) => (base > 0 ? (profit / base) * 100 : 0);
@@ -487,6 +501,7 @@ let unsub = null;
 const arCol = new Intl.Collator("ar"); // مرة واحدة فقط — أسرع بكثير من localeCompare
 const paneOn = (id) => $("pane-" + id).classList.contains("active");
 let invTimer = null;
+const warnedNeg = new Set();
 // يرسم فقط الشاشة المفتوحة حالياً (الرسم الكامل لجدول الجرد كان يجمّد الصفحة بعد كل اعتماد)
 function refreshViews() {
   syncLocs();
@@ -499,6 +514,10 @@ function startInventory() {
   unsub = onSnapshot(collection(db, "inventory"), (snap) => {
     inv = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
     inv.sort((a, b) => arCol.compare(String(a.tradeName || ""), String(b.tradeName || "")));
+    if (!snap.metadata.hasPendingWrites) {
+      const neg = inv.filter((p) => Number(p.qty || 0) < -1e-6 && !warnedNeg.has(p.id));
+      if (neg.length) { neg.forEach((p) => warnedNeg.add(p.id)); toast("⚠ رصيد سالب (بيع متزامن من جهازين): " + neg.slice(0, 3).map((p) => p.tradeName).join("، "), false); }
+    }
     // دمج التحديثات المتتالية (محلي ثم تأكيد السيرفر) في رسم واحد مؤجَّل
     clearTimeout(invTimer);
     invTimer = setTimeout(refreshViews, 300);
@@ -641,14 +660,19 @@ function renderSale(keepFocus) {
     const tr = document.createElement("tr");
     tr.dataset.i = i;
     tr.innerHTML = `
-      <td><strong>${esc(l.name)}</strong><br><small class="muted">${esc(l.barcode || "")} · المتوفر: ${p ? fmt(p.qty) : "—"} عبوة${p && p.location ? " · المكان: " + esc(p.location) : ""}</small></td>
+      <td><strong>${esc(l.name)}</strong><br><small class="muted">${esc(l.barcode || "")} · المتوفر: ${p ? fmt(p.qty) : "—"} عبوة${p && p.location ? " · المكان: " + esc(p.location) : ""}</small><span class="stk"></span></td>
       <td><input type="number" data-c="q" min="0" step="any" value="${l.qty}" /></td>
       <td><input type="number" data-c="p" min="0" step="any" value="${Math.round(l.price * 100) / 100}" data-focus="saleSearch" /></td>
       <td><select data-c="m" ${Number(l.packSize) === 1 ? "disabled" : ""}><option value="pack" ${l.mode === "pack" ? "selected" : ""}>عبوة</option><option value="unit" ${l.mode === "unit" ? "selected" : ""}>شريط</option></select></td>
       <td class="lt"></td>
       <td><button type="button" class="btn red sm" data-c="d" tabindex="-1">حذف</button></td>`;
     const q = tr.querySelector('[data-c="q"]'), pr = tr.querySelector('[data-c="p"]'), m = tr.querySelector('[data-c="m"]');
-    const check = () => { q.classList.toggle("over", !p || lineUnits(l) > Number(p.qty || 0) + 1e-6); };
+    const check = () => {
+      const bad = !p || lineUnits(l) > Number(p.qty || 0) + 1e-6;
+      q.classList.toggle("over", bad);
+      tr.classList.toggle("rowbad", bad);
+      tr.querySelector(".stk").innerHTML = !p ? `<span class="badge b-bad">محذوف من المخزون</span>` : Number(p.qty || 0) <= 0 ? `<span class="badge b-bad">نافد</span>` : bad ? `<span class="badge b-bad">الرصيد غير كافٍ — المتوفر ${fmt(p.qty)}</span>` : "";
+    };
     check();
     setSaleCells(tr, calcSale(l));
     q.addEventListener("input", () => { l.qty = Number(q.value) || 0; setSaleCells(tr, calcSale(l)); check(); updateSaleTotals(); });
@@ -726,40 +750,50 @@ attachSearch($("saleSearch"), $("saleList"), (p) => {
 
 $("saleClearBtn").addEventListener("click", () => { saleLines.splice(0); renderSale(); msg($("saleMsg"), "", true); $("saleSearch").focus(); });
 
-$("saleSaveBtn").addEventListener("click", async () => {
+$("saleSaveBtn").addEventListener("click", () => {
   const lines = saleLines;
   const m = $("saleMsg");
   if (!lines.length) return msg(m, "أضف مادة واحدة على الأقل.", false);
   if (lines.some((l) => !(Number(l.qty) > 0))) return msg(m, "توجد مادة كميتها صفر.", false);
-  const btn = $("saleSaveBtn"); btn.disabled = true;
+  const btn = $("saleSaveBtn");
   try {
     const need = new Map();
     lines.forEach((l) => need.set(l.id, (need.get(l.id) || 0) + lineUnits(l)));
+    // فحص الرصيد فوراً على الجهاز (يشمل كل ما بيع مؤخراً) — وتأشير المادة المخالفة
+    for (const [id, units] of need) {
+      const p = inv.find((x) => x.id === id);
+      const bad = !p ? "منتج محذوف من المخزون" : Number(p.qty || 0) <= 0 ? `"${p.tradeName}" نافد` : Number(p.qty || 0) + 1e-6 < units ? `رصيد غير كافٍ: ${p.tradeName} (المتوفر ${fmt(p.qty)} عبوة)` : "";
+      if (bad) {
+        renderSale();
+        const idx = lines.findIndex((l) => l.id === id);
+        const q = $("saleBody").querySelector(`tr[data-i="${idx}"] [data-c="q"]`);
+        if (q) { q.focus(); q.select(); }
+        return msg(m, bad, false);
+      }
+    }
+    const saved = lines.slice();
     const no = genNo("S");
     const items = lines.map((l) => { const c = calcSale(l); return { drugId: l.id, tradeName: l.name, barcode: l.barcode, mode: l.mode, packSize: l.packSize, qty: Number(l.qty), price: Number(l.price), costPrice: Number(l.cost || 0), lineTotal: c.total, lineCost: c.cost, lineProfit: c.profit }; });
     const total = items.reduce((s, x) => s + x.lineTotal, 0);
     const totalCost = items.reduce((s, x) => s + x.lineCost, 0);
     const totalProfit = total - totalCost;
-    await runTransaction(db, async (tx) => {
-      const snaps = [];
-      for (const [id, units] of need) {
-        const ref = doc(db, "inventory", id);
-        const s = await tx.get(ref);
-        if (!s.exists()) throw new Error("منتج محذوف من المخزون.");
-        const cur = Number(s.data().qty || 0);
-        if (cur + 1e-6 < units) throw new Error(`رصيد غير كافٍ: ${s.data().tradeName} (المتوفر ${fmt(cur)} عبوة)`);
-        snaps.push({ ref, cur, units });
-      }
-      snaps.forEach((x) => tx.update(x.ref, { qty: r6(x.cur - x.units), updatedAt: serverTimestamp() }));
-      tx.set(doc(collection(db, "sales")), { listNo: no, listDate: todayISO(), type: "sale", items, totalAmount: total, totalCost, totalProfit, profitPct: pct(totalProfit, totalCost), createdAt: serverTimestamp() });
-    });
-    msg(m, `تم اعتماد القائمة ${no} — الإجمالي: ${fmt(total)} `, true);
+    const batch = writeBatch(db);
+    for (const [id, units] of need) batch.update(doc(db, "inventory", id), { qty: increment(-r6(units)), updatedAt: serverTimestamp() });
+    batch.set(doc(collection(db, "sales")), { listNo: no, listDate: todayISO(), type: "sale", items, totalAmount: total, totalCost, totalProfit, profitPct: pct(totalProfit, totalCost), createdAt: serverTimestamp() });
+    const pending = batch.commit(); // يُطبَّق محلياً فوراً ويُرفع للسيرفر بالخلفية
     lines.splice(0);
     renderSale();
     $("saleSearch").focus();
+    msg(m, `تم اعتماد القائمة ${no} — الإجمالي: ${fmt(total)} `, true);
+    flashBtn(btn);
+    pending.catch((err) => {
+      lines.push(...saved);
+      if (lines === saleLines) renderSale();
+      msg(m, `فشل حفظ القائمة ${no}، أُعيدت المواد للقائمة: ` + (err.code ? err.code + " — " : "") + (err.message || ""), false);
+    });
   } catch (err) {
     msg(m, err.message || "فشل الحفظ.", false);
-  } finally { btn.disabled = false; }
+  }
 });
 
 /* ================= الشراء ================= */
@@ -921,8 +955,8 @@ $("purSaveBtn").addEventListener("click", async () => {
   const plines = purLines;
   if (!plines.length) return msg(m, "القائمة فارغة.", false);
   if (plines.some((l) => !(l.packs > 0))) return msg(m, "توجد مادة كميتها صفر.", false);
-  const btn = $("purSaveBtn"); btn.disabled = true;
-  const btnTxt = btn.textContent; btn.textContent = "جاري الحفظ...";
+  const btn = $("purSaveBtn");
+  const saved = plines.slice(); // نسخة للاسترجاع إن فشل الحفظ
   try {
     const no = genNo("P");
     const batch = writeBatch(db);
@@ -944,14 +978,25 @@ $("purSaveBtn").addEventListener("click", async () => {
       listNo: no, listDate: todayISO(), totalCost: total, totalSell, totalProfit: totalSell - total, profitPct: pct(totalSell - total, total), createdAt: serverTimestamp(),
       items: plines.map((l) => ({ drugId: l.id || "", tradeName: l.name, barcode: l.barcode, costPrice: l.cost, sellPrice: l.sell, expiry: l.expiry, packSize: l.packSize, packs: l.packs, boxes: l.boxes ?? l.packs, strips: l.strips || 0, profit: (l.sell - l.cost) * l.packs, profitPct: pct(l.sell - l.cost, l.cost) }))
     });
-    await batch.commit();
-    msg(m, `تم اعتماد قائمة الشراء ${no} — الإجمالي: ${fmt(total)}`, true);
+    // الكتابة تُطبَّق محلياً فوراً (المخزون يتحدّث في الشاشة) والرفع للسيرفر يكمل بالخلفية
+    const pending = batch.commit();
     plines.splice(0);
     renderPur();
     $("purSearch").focus();
+    msg(m, `تم اعتماد قائمة الشراء ${no} — الإجمالي: ${fmt(total)}`, true);
+    // إبراز الضغط
+    const txt = btn.textContent;
+    btn.textContent = "✓ تم الحفظ"; btn.classList.add("flash");
+    setTimeout(() => { btn.textContent = txt; btn.classList.remove("flash"); }, 900);
+    // إن رفض السيرفر الحفظ (صلاحيات/خطأ): نعيد القائمة ونُنبّه
+    pending.catch((err) => {
+      plines.push(...saved);
+      if (plines === purLines) renderPur();
+      msg(m, `فشل حفظ القائمة ${no}، أُعيدت المواد للقائمة: ` + (err.code ? err.code + " — " : "") + (err.message || ""), false);
+    });
   } catch (err) {
     msg(m, (err.code ? err.code + " — " : "") + (err.message || "فشل الحفظ."), false);
-  } finally { btn.disabled = false; btn.textContent = btnTxt; }
+  }
 });
 
 /* ================= الاستعلام ================= */
@@ -1259,37 +1304,40 @@ attachSearch($("retSearch"), $("retList"), (p) => {
   if (q) { q.focus(); q.select(); }
 }, (text) => msg($("retMsg"), `لا يوجد منتج بهذا الباركود/الاسم: ${text}`, false));
 $("retClearBtn").addEventListener("click", () => { retLines.splice(0); renderRet(); msg($("retMsg"), "", true); $("retSearch").focus(); });
-$("retSaveBtn").addEventListener("click", async () => {
+$("retSaveBtn").addEventListener("click", () => {
   const m = $("retMsg");
   const lines = retLines;
   if (!lines.length) return msg(m, "أضف مادة واحدة على الأقل.", false);
   if (lines.some((l) => !(Number(l.qty) > 0))) return msg(m, "توجد مادة كميتها صفر.", false);
-  const btn = $("retSaveBtn"); btn.disabled = true;
+  const btn = $("retSaveBtn");
   try {
     const need = new Map();
     lines.forEach((l) => need.set(l.id, (need.get(l.id) || 0) + retBoxes(l)));
+    for (const [id] of need) {
+      if (!inv.some((x) => x.id === id)) return msg(m, "منتج محذوف من المخزون.", false);
+    }
+    const saved = lines.slice();
     const no = genNo("R");
     const items = lines.map((l) => { const c = calcRet(l); return { drugId: l.id, tradeName: l.name, barcode: l.barcode, mode: l.mode, packSize: l.packSize, qty: Number(l.qty), price: Number(l.price), costPrice: Number(l.cost || 0), lineTotal: c.total, lineCost: c.cost, lineProfit: c.profit }; });
     const total = items.reduce((t, x) => t + x.lineTotal, 0);
     const totalCost = items.reduce((t, x) => t + x.lineCost, 0);
-    await runTransaction(db, async (tx) => {
-      const snaps = [];
-      for (const [id, b] of need) {
-        const ref = doc(db, "inventory", id);
-        const sn = await tx.get(ref);
-        if (!sn.exists()) throw new Error("منتج محذوف من المخزون.");
-        snaps.push({ ref, cur: Number(sn.data().qty || 0), b });
-      }
-      snaps.forEach((x) => tx.update(x.ref, { qty: r6(x.cur + x.b), updatedAt: serverTimestamp() }));
-      tx.set(doc(collection(db, "sales")), { listNo: no, listDate: todayISO(), type: "return", items, totalAmount: total, totalCost, totalProfit: total - totalCost, profitPct: pct(total - totalCost, totalCost), createdAt: serverTimestamp() });
-    });
-    msg(m, `تم اعتماد الاسترجاع ${no} — الإجمالي: ${fmt(total)}`, true);
+    const batch = writeBatch(db);
+    for (const [id, b] of need) batch.update(doc(db, "inventory", id), { qty: increment(r6(b)), updatedAt: serverTimestamp() });
+    batch.set(doc(collection(db, "sales")), { listNo: no, listDate: todayISO(), type: "return", items, totalAmount: total, totalCost, totalProfit: total - totalCost, profitPct: pct(total - totalCost, totalCost), createdAt: serverTimestamp() });
+    const pending = batch.commit();
     lines.splice(0);
     renderRet();
     $("retSearch").focus();
+    msg(m, `تم اعتماد الاسترجاع ${no} — الإجمالي: ${fmt(total)}`, true);
+    flashBtn(btn);
+    pending.catch((err) => {
+      lines.push(...saved);
+      if (lines === retLines) renderRet();
+      msg(m, `فشل حفظ الاسترجاع ${no}، أُعيدت المواد للقائمة: ` + (err.code ? err.code + " — " : "") + (err.message || ""), false);
+    });
   } catch (err) {
     msg(m, (err.code ? err.code + " — " : "") + (err.message || "فشل الحفظ."), false);
-  } finally { btn.disabled = false; }
+  }
 });
 
 /* ================= نافذة تعديل مادة ================= */
