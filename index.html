@@ -484,14 +484,24 @@ function statusBadge(p) {
 /* ---------- المخزون المباشر ---------- */
 let inv = [];
 let unsub = null;
+const arCol = new Intl.Collator("ar"); // مرة واحدة فقط — أسرع بكثير من localeCompare
+const paneOn = (id) => $("pane-" + id).classList.contains("active");
+let invTimer = null;
+// يرسم فقط الشاشة المفتوحة حالياً (الرسم الكامل لجدول الجرد كان يجمّد الصفحة بعد كل اعتماد)
+function refreshViews() {
+  syncLocs();
+  if (paneOn("stock")) renderStock();
+  if (paneOn("query")) renderQuery();
+  if (paneOn("sale")) renderSale(true);
+}
 function startInventory() {
   if (unsub) unsub();
   unsub = onSnapshot(collection(db, "inventory"), (snap) => {
     inv = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-    inv.sort((a, b) => String(a.tradeName || "").localeCompare(String(b.tradeName || ""), "ar"));
-    renderStock();
-    renderQuery();
-    renderSale(true);
+    inv.sort((a, b) => arCol.compare(String(a.tradeName || ""), String(b.tradeName || "")));
+    // دمج التحديثات المتتالية (محلي ثم تأكيد السيرفر) في رسم واحد مؤجَّل
+    clearTimeout(invTimer);
+    invTimer = setTimeout(refreshViews, 300);
   }, (err) => msg($("stMsg"), "تعذر تحميل المخزون: " + err.message, false));
 }
 
@@ -590,6 +600,9 @@ document.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () 
   if (b.dataset.tab === "movement") initMvDates();
   if (b.dataset.tab === "staff") loadStaff();
   if (b.dataset.tab === "log") loadLog();
+  if (b.dataset.tab === "stock") renderStock();
+  if (b.dataset.tab === "query") renderQuery();
+  if (b.dataset.tab === "sale") renderSale();
   const first = $("pane-" + b.dataset.tab).dataset.first;
   if (first) setTimeout(() => $(first).focus(), 30);
 }));
@@ -909,6 +922,7 @@ $("purSaveBtn").addEventListener("click", async () => {
   if (!plines.length) return msg(m, "القائمة فارغة.", false);
   if (plines.some((l) => !(l.packs > 0))) return msg(m, "توجد مادة كميتها صفر.", false);
   const btn = $("purSaveBtn"); btn.disabled = true;
+  const btnTxt = btn.textContent; btn.textContent = "جاري الحفظ...";
   try {
     const no = genNo("P");
     const batch = writeBatch(db);
@@ -937,7 +951,7 @@ $("purSaveBtn").addEventListener("click", async () => {
     $("purSearch").focus();
   } catch (err) {
     msg(m, (err.code ? err.code + " — " : "") + (err.message || "فشل الحفظ."), false);
-  } finally { btn.disabled = false; }
+  } finally { btn.disabled = false; btn.textContent = btnTxt; }
 });
 
 /* ================= الاستعلام ================= */
@@ -961,14 +975,13 @@ $("qSearch").addEventListener("keydown", (e) => {
 /* ================= الجرد ================= */
 let stMode = "all";
 function syncLocs() {
-  const locs = [...new Set(inv.map((p) => String(p.location || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ar"));
+  const locs = [...new Set(inv.map((p) => String(p.location || "").trim()).filter(Boolean))].sort((a, b) => arCol.compare(a, b));
   const sel = $("stLoc"), keep = sel.value;
   sel.innerHTML = `<option value="ALL">كل الأماكن</option>` + locs.map((l) => `<option value="${esc(l)}">${esc(l)}</option>`).join("");
   sel.value = locs.includes(keep) ? keep : "ALL";
   $("locList").innerHTML = locs.map((l) => `<option value="${esc(l)}"></option>`).join("");
 }
 function renderStock() {
-  syncLocs();
   const t = $("stSearch").value.trim().toLowerCase();
   const locF = $("stLoc").value, maxV = $("stMax").value, sort = $("stSort").value;
   let tc = 0, ts = 0;
