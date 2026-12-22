@@ -668,7 +668,7 @@ function renderSale(keepFocus) {
       <td><button type="button" class="btn red sm" data-c="d" tabindex="-1">حذف</button></td>`;
     const q = tr.querySelector('[data-c="q"]'), pr = tr.querySelector('[data-c="p"]'), m = tr.querySelector('[data-c="m"]');
     const check = () => {
-      const bad = !p || lineUnits(l) > Number(p.qty || 0) + 1e-6;
+      const bad = inv.length > 0 && (!p || lineUnits(l) > Number(p.qty || 0) + 1e-6);
       q.classList.toggle("over", bad);
       tr.classList.toggle("rowbad", bad);
       tr.querySelector(".stk").innerHTML = !p ? `<span class="badge b-bad">محذوف من المخزون</span>` : Number(p.qty || 0) <= 0 ? `<span class="badge b-bad">نافد</span>` : bad ? `<span class="badge b-bad">الرصيد غير كافٍ — المتوفر ${fmt(p.qty)}</span>` : "";
@@ -694,6 +694,7 @@ function renderSale(keepFocus) {
   }
 }
 function updateSaleTotals() {
+  saveDraft();
   let tot = 0, cost = 0;
   saleLines.forEach((l) => { const c = calcSale(l); tot += c.total; cost += c.cost; });
   $("saleTotal").textContent = fmt(tot);
@@ -869,6 +870,7 @@ function calcPur(l) {
   return { tc, ts, pr: ts - tc, pc: pct(l.sell - l.cost, l.cost) };
 }
 function updatePurTotals() {
+  saveDraft();
   renderPurWins();
   let tc = 0, ts = 0;
   purLines.forEach((l) => { const c = calcPur(l); tc += c.tc; ts += c.ts; });
@@ -1290,6 +1292,7 @@ function renderRet() {
   updateRetTotals();
 }
 function updateRetTotals() {
+  saveDraft();
   $("retTotal").textContent = fmt(retLines.reduce((t, l) => t + l.price * l.qty, 0));
   $("retCount").textContent = retLines.length ? `${retLines.length} صنف` : "";
   drawWins("retWins", rWins, rActive, switchRetWin, closeRetWin);
@@ -1531,6 +1534,40 @@ $("stfCreateBtn").addEventListener("click", async () => {
   } finally { btn.disabled = false; await deleteApp(sec); }
 });
 
+/* ================= حفظ المسودات (تبقى بعد إعادة التحميل وانقطاع النت) ================= */
+const draftKey = () => "pharm_draft_" + (me ? me.uid : "x");
+let draftT = null;
+function saveDraftNow() {
+  if (!me) return;
+  try {
+    localStorage.setItem(draftKey(), JSON.stringify({
+      s: { wins: sWins, active: sActive, seq: sWinSeq },
+      p: { wins: pWins, active: pActive, seq: pSeq },
+      r: { wins: rWins, active: rActive, seq: rSeq }
+    }));
+  } catch (_) {}
+}
+function saveDraft() { clearTimeout(draftT); draftT = setTimeout(saveDraftNow, 250); }
+window.addEventListener("pagehide", saveDraftNow);
+window.addEventListener("beforeunload", saveDraftNow);
+document.addEventListener("visibilitychange", () => { if (document.hidden) saveDraftNow(); });
+
+function restoreOrInit() {
+  let d = null;
+  try { d = JSON.parse(localStorage.getItem(draftKey()) || "null"); } catch (_) {}
+  const fix = (x) => (x && Array.isArray(x.wins) && x.wins.length
+    ? { wins: x.wins.map((w, i) => ({ name: String((w && w.name) || `نقطة ${i + 1}`), lines: w && Array.isArray(w.lines) ? w.lines : [] })),
+        active: Math.max(0, Math.min(Number(x.active) || 0, x.wins.length - 1)),
+        seq: Number(x.seq) || x.wins.length }
+    : null);
+  const sd = fix(d && d.s), pd = fix(d && d.p), rd = fix(d && d.r);
+  if (sd) { sWins = sd.wins; sWinSeq = sd.seq; sActive = sd.active; saleLines = sWins[sActive].lines; renderSale(); } else initSaleWins();
+  if (pd) { pWins = pd.wins; pSeq = pd.seq; pActive = pd.active; purLines = pWins[pActive].lines; renderPur(); } else initPurWins();
+  if (rd) { rWins = rd.wins; rSeq = rd.seq; rActive = rd.active; retLines = rWins[rActive].lines; renderRet(); } else initRetWins();
+  const n = [sd, pd, rd].reduce((t, x) => t + (x ? x.wins.reduce((a, w) => a + w.lines.length, 0) : 0), 0);
+  if (n) toast(`تم استرجاع ${n} مادة من قوائم لم تُعتمد بعد.`, true);
+}
+
 /* ================= الدخول ================= */
 let loginError = "";
 $("loginBtn").addEventListener("click", async () => {
@@ -1559,18 +1596,20 @@ onAuthStateChanged(auth, async (u) => {
     const d = snap.data();
     if (!d.active) { loginError = "هذا الحساب موقوف."; await signOut(auth); return; }
     me = { uid: u.uid, name: d.name || "", role: d.role === "admin" ? "admin" : "staff", permissions: Array.isArray(d.permissions) ? d.permissions : [] };
+    try { localStorage.setItem("pharm_me_" + u.uid, JSON.stringify(me)); } catch (_) {}
   } catch (err) {
-    loginError = "تعذر تحميل الصلاحيات: " + (err.code || err.message);
-    await signOut(auth); return;
+    // بدون إنترنت: نستخدم آخر صلاحيات محفوظة على هذا الجهاز (القواعد على السيرفر تبقى هي المرجع عند الرفع)
+    let cached = null;
+    try { cached = JSON.parse(localStorage.getItem("pharm_me_" + u.uid) || "null"); } catch (_) {}
+    if (cached && cached.uid === u.uid && (err.code === "unavailable" || !navigator.onLine)) { me = cached; }
+    else { loginError = "تعذر تحميل الصلاحيات: " + (err.code || err.message); await signOut(auth); return; }
   }
   document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("hidden", b.dataset.tab === "staff" ? me.role !== "admin" : !hasPerm(b.dataset.tab)));
   $("whoami").textContent = `${me.name || "مستخدم"} (${me.role === "admin" ? "مدير" : "موظف"})`;
   $("loginView").classList.add("hidden");
   $("app").classList.remove("hidden");
   startInventory();
-  initSaleWins();
-  initPurWins();
-  initRetWins();
+  restoreOrInit();
   const first = document.querySelector(".tab:not(.hidden)");
   if (first) first.click();
 });
