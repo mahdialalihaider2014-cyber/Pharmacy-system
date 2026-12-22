@@ -1153,7 +1153,7 @@ function renderLog() {
     tr.className = "click"; tr.tabIndex = 0;
     const cls = r.kind === "purchase" ? "b-warn" : r.type === "return" ? "b-bad" : "b-ok";
     const pf = sgn(r) * rowProfit(r);
-    tr.innerHTML = `<td><span class="badge ${cls}">${kindLabel(r)}</span></td><td><strong>${esc(r.listNo || "—")}</strong></td><td>${esc(r.listDate || "")}</td><td>${timeTxt(r)}</td><td>${rowItems(r).length}</td><td><strong>${fmt(rowTotal(r))}</strong></td><td class="${pf >= 0 ? "profit-pos" : "profit-neg"}">${fmt(pf)}${r.kind === "purchase" ? " <small class='muted'>(متوقع)</small>" : ""}</td>`;
+    tr.innerHTML = `<td><span class="badge ${cls}">${kindLabel(r)}</span></td><td><strong>${esc(r.listNo || "—")}</strong></td><td>${esc(r.listDate || "")}</td><td>${timeTxt(r)}</td><td>${rowItems(r).length}</td><td class="${sgn(r) < 0 ? "profit-neg" : ""}"><strong>${fmt(sgn(r) * rowTotal(r))}</strong></td><td class="${pf >= 0 ? "profit-pos" : "profit-neg"}">${fmt(pf)}${r.kind === "purchase" ? " <small class='muted'>(متوقع)</small>" : ""}</td>`;
     tr.addEventListener("click", () => showLog(r));
     tr.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); showLog(r); } });
     body.appendChild(tr);
@@ -1434,7 +1434,7 @@ $("mvGo").addEventListener("click", async () => {
         total = sg * Number(it.lineTotal ?? price * Number(it.qty || 0));
         prof = it.lineProfit !== undefined ? sg * Number(it.lineProfit) : null;
         outB += boxes; saleVal += total; if (prof !== null) profit += prof;
-        qtyTxt = `${fmt(it.qty)} ${unit ? "شريط" : "عبوة"}`;
+        qtyTxt = `${sg < 0 ? "-" : ""}${fmt(it.qty)} ${unit ? "شريط" : "عبوة"}`;
       } else {
         const n = Number(it.packs ?? it.qty ?? 0);
         boxes = n; inB += n;
