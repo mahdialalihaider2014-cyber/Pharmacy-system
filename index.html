@@ -113,6 +113,25 @@
     .side .tab { width:auto; } .side .sub { display:none; } .side .logout { margin:0; width:auto; }
   }
   .hint { font-size:12px; color:var(--mut); margin:4px 0 10px; }
+
+  /* ===== أزرار مائية ثلاثية الأبعاد ===== */
+  body :is(.btn,.tab,.chip,.win,.logout) { position:relative; overflow:hidden; isolation:isolate; -webkit-tap-highlight-color:transparent;
+    box-shadow:0 4px 0 rgba(0,0,0,.25), 0 6px 12px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.45), inset 0 -3px 6px rgba(0,0,0,.14);
+    transition:transform .15s, box-shadow .15s, filter .15s, background-color .15s; }
+  /* لمعة سطح الماء */
+  body :is(.btn,.tab,.chip,.win,.logout)::before { content:""; position:absolute; inset:2px 6px 52% 6px; border-radius:999px; background:linear-gradient(rgba(255,255,255,.38),rgba(255,255,255,.04)); pointer-events:none; z-index:-1; }
+  /* موجة تتحرك عند التأشير */
+  body :is(.btn,.tab,.chip,.win,.logout)::after { content:""; position:absolute; left:50%; top:115%; width:220px; height:220px; margin-left:-110px; border-radius:42%; background:rgba(56,189,248,.35); pointer-events:none; z-index:-1; opacity:0; transition:top .45s ease, opacity .3s; }
+  body :is(.btn,.tab,.chip,.win,.logout):hover:not(:disabled) { transform:translateY(-3px); filter:brightness(1.06);
+    box-shadow:0 7px 0 rgba(0,0,0,.22), 0 12px 20px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.55), inset 0 -3px 6px rgba(0,0,0,.14); }
+  body :is(.btn,.tab,.chip,.win,.logout):hover:not(:disabled)::after { top:38%; opacity:1; animation:wave 3s linear infinite; }
+  body :is(.btn,.tab,.chip,.win,.logout):active:not(:disabled) { transform:translateY(3px) scale(.97);
+    box-shadow:0 1px 0 rgba(0,0,0,.25), 0 2px 4px rgba(0,0,0,.18), inset 0 4px 9px rgba(0,0,0,.35); }
+  body :is(.btn,.tab,.chip,.win,.logout):focus-visible { outline:3px solid #ea580c; outline-offset:2px; }
+  @keyframes wave { to { transform:rotate(360deg); } }
+  .ripple { position:absolute; border-radius:50%; pointer-events:none; background:radial-gradient(circle, rgba(255,255,255,.1) 35%, rgba(125,211,252,.75) 65%, transparent 72%); transform:scale(0); animation:ripple .6s ease-out forwards; }
+  @keyframes ripple { to { transform:scale(1); opacity:0; } }
+  @media (prefers-reduced-motion:reduce) { body :is(.btn,.tab,.chip,.win,.logout)::after, .ripple { animation:none !important; display:none; } }
 </style>
 </head>
 <body>
@@ -1057,7 +1076,8 @@ function renderStock() {
   const body = $("stBody");
   if (!list.length) { body.innerHTML = `<tr><td colspan="14" class="muted">لا توجد مواد.</td></tr>`; return; }
   body.innerHTML = "";
-  list.forEach((p) => {
+  // نرسم أول 150 مادة فقط حتى لا تتجمد الصفحة (البحث والفلاتر تشمل كل المخزون)
+  list.slice(0, 150).forEach((p) => {
     const cost = Number(p.costPrice || 0), sell = Number(p.sellPrice || 0), q = Number(p.qty || 0);
     const tr = document.createElement("tr");
     tr.innerHTML = `
@@ -1076,8 +1096,8 @@ function renderStock() {
       if (v === null) return;
       const n = Number(v);
       if (Number.isNaN(n) || n < 0) return msg($("stMsg"), "أدخل رقماً صحيحاً.", false);
-      try { await updateDoc(doc(db, "inventory", p.id), { qty: n, updatedAt: serverTimestamp() }); msg($("stMsg"), `تم تحديث رصيد "${p.tradeName}".`, true); }
-      catch (err) { msg($("stMsg"), err.message, false); }
+      updateDoc(doc(db, "inventory", p.id), { qty: n, updatedAt: serverTimestamp() }).catch((err) => msg($("stMsg"), "فشل الحفظ: " + err.message, false));
+      msg($("stMsg"), `تم تحديث رصيد "${p.tradeName}".`, true);
     });
     tr.querySelector('[data-a="e"]').addEventListener("click", async () => {
       const loc = prompt(`مكان "${p.tradeName}" في الصيدلية:`, p.location || "");
@@ -1086,16 +1106,17 @@ function renderStock() {
       if (mn === null) return;
       const n = Number(mn);
       if (mn.trim() === "" || Number.isNaN(n) || n < 0) return msg($("stMsg"), "أقل كمية غير صحيحة.", false);
-      try { await updateDoc(doc(db, "inventory", p.id), { location: loc.trim(), minQty: n, updatedAt: serverTimestamp() }); msg($("stMsg"), "تم الحفظ.", true); }
-      catch (err) { msg($("stMsg"), err.message, false); }
+      updateDoc(doc(db, "inventory", p.id), { location: loc.trim(), minQty: n, updatedAt: serverTimestamp() }).catch((err) => msg($("stMsg"), "فشل الحفظ: " + err.message, false));
+      msg($("stMsg"), "تم الحفظ.", true);
     });
     tr.querySelector('[data-a="d"]').addEventListener("click", async () => {
       if (!confirm(`حذف "${p.tradeName}" من المخزون؟`)) return;
-      try { await deleteDoc(doc(db, "inventory", p.id)); } catch (err) { msg($("stMsg"), err.message, false); }
+      deleteDoc(doc(db, "inventory", p.id)).catch((err) => msg($("stMsg"), "فشل الحذف: " + err.message, false));
     });
     }
     body.appendChild(tr);
   });
+  if (list.length > 150) body.insertAdjacentHTML("beforeend", `<tr><td colspan="14" class="muted">معروض 150 من ${fmt(list.length)} مادة — استخدم البحث أو الفلاتر للوصول إلى الباقي.</td></tr>`);
 }
 ["stSearch", "stMax"].forEach((id) => $(id).addEventListener("input", renderStock));
 ["stLoc", "stSort"].forEach((id) => $(id).addEventListener("change", renderStock));
@@ -1365,29 +1386,27 @@ const closeEdit = () => { $("editModal").classList.remove("open"); editId = null
 $("edClose").addEventListener("click", closeEdit);
 $("editModal").addEventListener("mousedown", (e) => { if (e.target === $("editModal")) closeEdit(); });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeEdit(); });
-$("edSave").addEventListener("click", async () => {
+$("edSave").addEventListener("click", () => {
   if (!editId || !hasPerm("stock_edit")) return;
   const name = E.name.value.trim();
   const cost = Number(E.cost.value), sell = Number(E.sell.value), ps = Number(E.pack.value), qty = Number(E.qty.value), mn = Number(E.min.value);
   if (!name) { toast("اسم المنتج مطلوب.", false); E.name.focus(); return; }
   if ([cost, sell, qty, mn].some((x) => Number.isNaN(x) || x < 0) || E.cost.value === "" || E.sell.value === "" || E.qty.value === "") { toast("تحقق من الأسعار والرصيد.", false); return; }
   if (!(ps >= 1)) { toast("التعبئة يجب أن تكون 1 فأكثر.", false); E.pack.focus(); return; }
-  const btn = $("edSave"); btn.disabled = true;
-  try {
-    await updateDoc(doc(db, "inventory", editId), {
-      tradeName: name, barcode: E.bc.value.trim(), costPrice: cost, sellPrice: sell, packSize: ps,
-      qty, minQty: Number.isNaN(mn) ? 5 : mn, location: E.loc.value.trim(), expiry: E.exp.value, updatedAt: serverTimestamp()
-    });
-    toast("تم حفظ التعديلات.", true);
-    closeEdit();
-  } catch (err) { toast((err.code || "") + " " + err.message, false); }
-  finally { btn.disabled = false; }
+  // لا ننتظر رد السيرفر: التعديل يُحفظ على الجهاز فوراً ويُرفع بالخلفية
+  updateDoc(doc(db, "inventory", editId), {
+    tradeName: name, barcode: E.bc.value.trim(), costPrice: cost, sellPrice: sell, packSize: ps,
+    qty, minQty: mn, location: E.loc.value.trim(), expiry: E.exp.value, updatedAt: serverTimestamp()
+  }).catch((err) => toast(`فشل حفظ "${name}": ` + (err.code || "") + " " + err.message, false));
+  closeEdit();
+  toast("تم حفظ التعديلات.", true);
 });
 $("edDelete").addEventListener("click", async () => {
   if (!editId || !hasPerm("stock_edit")) return;
   if (!confirm(`حذف "${E.name.value}" من المخزون؟`)) return;
-  try { await deleteDoc(doc(db, "inventory", editId)); toast("تم الحذف.", true); closeEdit(); }
-  catch (err) { toast((err.code || "") + " " + err.message, false); }
+  deleteDoc(doc(db, "inventory", editId)).catch((err) => toast("فشل الحذف: " + err.message, false));
+  closeEdit();
+  toast("تم الحذف.", true);
 });
 
 /* ================= حركة مادة ================= */
@@ -1613,6 +1632,25 @@ onAuthStateChanged(auth, async (u) => {
   const first = document.querySelector(".tab:not(.hidden)");
   if (first) first.click();
 });
+</script>
+<script>
+/* قطرة الماء عند النقر */
+(function () {
+  function drop(e) {
+    const b = e.target.closest && e.target.closest(".btn,.tab,.chip,.win,.logout");
+    if (!b || b.disabled || (e.type === "click" && e.detail !== 0)) return;
+    const r = b.getBoundingClientRect(), d = Math.max(r.width, r.height) * 2.2;
+    const x = e.type === "click" ? r.width / 2 : e.clientX - r.left;
+    const y = e.type === "click" ? r.height / 2 : e.clientY - r.top;
+    const s = document.createElement("span");
+    s.className = "ripple";
+    s.style.cssText = `width:${d}px;height:${d}px;left:${x - d / 2}px;top:${y - d / 2}px`;
+    b.appendChild(s);
+    setTimeout(() => s.remove(), 650);
+  }
+  document.addEventListener("pointerdown", drop, true);
+  document.addEventListener("click", drop, true);
+})();
 </script>
 </body>
 </html>
